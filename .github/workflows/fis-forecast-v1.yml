@@ -1,11 +1,22 @@
-name: FIS-01 V3.2 read-only smoke test
+name: FIS-01 V3.2 Batch Forecasting
 on:
-  push:
-    branches: [fix/fis-batch-responses]
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "New forecasts (0 = score only)"
+        type: choice
+        options: ["0", "1", "2", "3"]
+        default: "3"
+      outcome:
+        description: "Optional verified result for a closed question, e.g. 12345=yes"
+        type: string
+        required: false
 permissions:
-  contents: read
+  contents: write
+concurrency: fis-v3-ledger
 jobs:
   batch:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -14,8 +25,8 @@ jobs:
           GH: ${{ github.token }}
           MC: ${{ secrets.METACULUS_TOKEN }}
           AI: ${{ secrets.OPENROUTER_API_KEY }}
-          COUNT: "1"
-          RESULT: ""
+          COUNT: ${{ inputs.count }}
+          RESULT: ${{ inputs.outcome }}
         shell: python
         run: |
           import os, json, time, base64, statistics, re, html
@@ -239,7 +250,11 @@ jobs:
                       if calls>=24: break
                       if getattr(e,"code",0) in (401,402,403,429): break
 
-          print("Dry run, saved nothing. New forecasts:",new)
+          if before!=json.dumps(rows,sort_keys=True):
+              content = base64.b64encode(json.dumps(rows,indent=2).encode()).decode()
+              update = dict(message="Update FIS V3 ledger",branch="main",content=content)
+              if sha: update["sha"] = sha
+              api(gh,update)
           scores = [score(r["p"],r["y"]) for r in rows.values() if r.get("y") in ("yes","no")]
           report(f"Нови {new} · Общо {len(rows)} · Оценени {len(scores)} · AI заявки {calls}")
           report("Brier Score · "+(f"{statistics.mean(scores):.4f}" if scores else "няма резултати"))
