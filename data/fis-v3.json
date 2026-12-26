@@ -51,5 +51,35 @@
     ],
     "review": true,
     "run": "51916056643"
+  },
+  "46720": {
+    "post": 46464,
+    "p": 75,
+    "abc": [
+      85,
+      65,
+      75
+    ],
+    "at": "2026-12-26T07:40:56.975661+00:00",
+    "close": "2026-12-30T17:00:00Z",
+    "due": "2026-12-31T00:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3.5-lightning:free",
+      "prime-intellect/intellect-4:free",
+      "liquid/lfm-3-1.7b:free"
+    ],
+    "title": "Will Ukraine have de facto control of Dobropillia, Donetsk on December 31, 2026?",
+    "pool": "public-practice",
+    "version": "3.3",
+    "sources": [
+      "W70162232",
+      "W80719841",
+      "W82079075",
+      "W80973321",
+      "W75680284",
+      "W77627696"
+    ],
+    "review": true,
+    "run": "51916056643"
   }
 }
