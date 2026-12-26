@@ -48,3 +48,16 @@ class BatchTests(unittest.TestCase):
     def test_brier(self):
         self.assertAlmostEqual(self.bot["score"](30, "yes"), 0.49)
         self.assertAlmostEqual(self.bot["score"](30, "no"), 0.09)
+
+    def test_throttled_free_provider_retries_once_on_free_router(self):
+        from urllib.error import HTTPError
+        from unittest.mock import Mock
+        api = Mock(side_effect=[
+            HTTPError("offline", 429, "", {"Retry-After": "6"}, None),
+            {"choices": [{"message": {"content": '{"p":24,"why":"ok"}'}}]},
+        ])
+        self.bot["api"] = api
+        result = self.bot["ask"]("test", {}, "B", "example/model:free")
+        self.assertEqual(result["p"], 24)
+        self.assertEqual(api.call_args.args[1]["model"], "openrouter/free")
+        self.assertEqual(api.call_count, 2)
