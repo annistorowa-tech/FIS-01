@@ -24,5 +24,32 @@
     ],
     "review": true,
     "run": "51915593195"
+  },
+  "45032": {
+    "post": 44883,
+    "p": 60,
+    "abc": [
+      55,
+      85,
+      60
+    ],
+    "at": "2026-12-26T07:38:31.296755+00:00",
+    "close": "2026-12-27T23:00:00Z",
+    "due": "2026-12-27T23:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "prime-intellect/intellect-4:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    ],
+    "title": "Will a Section 301 overcapacity determination result in new US tariffs or trade measures specifically targeting China before 2027?",
+    "pool": "public-practice",
+    "version": "3.3",
+    "sources": [
+      "W12431",
+      "W4325491",
+      "W57143357"
+    ],
+    "review": true,
+    "run": "51916056643"
   }
 }
