@@ -138,3 +138,18 @@ class HistoryTests(unittest.TestCase):
     def test_backup_question_after_failed_forecast(self):
         self.run_batch(fail=2)
         self.assertEqual(set(self.history[-1]), {"1", "3", "4"})
+
+    def test_public_supplement_does_not_repeat_test_area(self):
+        service = self.service
+
+        def limited(url, body=None):
+            data = service(url, body)
+            if "tournaments=" in url:
+                data["results"] = data["results"][:1]
+            return data
+
+        self.service = limited
+        self.run_batch()
+        self.assertEqual(self.visited, [3, 1, 2])
+        self.assertEqual(self.history[-1]["3"]["pool"], "bot-testing-area")
+        self.assertEqual(self.history[-1]["1"]["pool"], "public-practice")
