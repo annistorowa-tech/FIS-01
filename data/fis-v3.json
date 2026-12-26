@@ -1,0 +1,86 @@
+{
+  "45032": {
+    "post": 44883,
+    "p": 60,
+    "abc": [
+      55,
+      85,
+      60
+    ],
+    "at": "2026-12-26T07:38:31.296755+00:00",
+    "close": "2026-12-27T23:00:00Z",
+    "due": "2026-12-27T23:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "prime-intellect/intellect-4:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    ],
+    "title": "Will a Section 301 overcapacity determination result in new US tariffs or trade measures specifically targeting China before 2027?",
+    "pool": "public-practice",
+    "version": "3.3",
+    "sources": [
+      "W12431",
+      "W4325491",
+      "W57143357"
+    ],
+    "review": true,
+    "run": "51916056643"
+  },
+  "46720": {
+    "post": 46464,
+    "p": 75,
+    "abc": [
+      85,
+      65,
+      75
+    ],
+    "at": "2026-12-26T07:40:56.975661+00:00",
+    "close": "2026-12-30T17:00:00Z",
+    "due": "2026-12-31T00:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3.5-lightning:free",
+      "prime-intellect/intellect-4:free",
+      "liquid/lfm-3-1.7b:free"
+    ],
+    "title": "Will Ukraine have de facto control of Dobropillia, Donetsk on December 31, 2026?",
+    "pool": "public-practice",
+    "version": "3.3",
+    "sources": [
+      "W70162232",
+      "W80719841",
+      "W82079075",
+      "W80973321",
+      "W75680284",
+      "W77627696"
+    ],
+    "review": true,
+    "run": "51916056643"
+  },
+  "47482": {
+    "post": 47236,
+    "p": 5,
+    "abc": [
+      5,
+      10,
+      5
+    ],
+    "at": "2026-12-26T07:32:08.005142+00:00",
+    "close": "2028-12-31T06:00:00Z",
+    "due": "2029-01-01T06:00:00+00:00",
+    "models": [
+      "liquid/lfm-3-1.7b:free",
+      "liquid/lfm-3-1.7b:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    ],
+    "title": "Will anyone other than the Democratic or Republican nominee win a state in the 2028 US presidential election?",
+    "version": "3.3",
+    "sources": [
+      "W76305245",
+      "W76305246",
+      "W78500373"
+    ],
+    "review": true,
+    "run": "51915593195",
+    "pool": "bot-testing-area"
+  }
+}
