@@ -1,22 +1,14 @@
 name: FIS-01 V3.3 Batch Forecasting
 on:
-  workflow_dispatch:
-    inputs:
-      count:
-        description: "New forecasts (0 = score only)"
-        type: choice
-        options: ["0", "1", "2", "3"]
-        default: "3"
-      outcome:
-        description: "Optional verified result for a closed question, e.g. 12345=yes"
-        type: string
-        required: false
+  push:
+    branches: [feature/fis-v33-history]
+    paths: ['.github/workflows/fis-forecast-v1.yml']
 permissions:
   contents: write
 concurrency: fis-v3-ledger
 jobs:
   batch:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/feature/fis-v33-history'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -25,8 +17,8 @@ jobs:
           GH: ${{ github.token }}
           MC: ${{ secrets.METACULUS_TOKEN }}
           AI: ${{ secrets.OPENROUTER_API_KEY }}
-          COUNT: ${{ inputs.count }}
-          RESULT: ${{ inputs.outcome }}
+          COUNT: "2"
+          RESULT: ""
         shell: python
         run: |
           import os, json, time, base64, statistics, re, html, signal
@@ -48,7 +40,7 @@ jobs:
           def api(url, body=None):
               headers = {"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"}
               method = "GET"
-              if url.startswith(mc):
+              if url.startswith(mc) and not url.startswith(mc+"?statuses="):
                   headers["Authorization"] = "Token "+env["MC"]
               elif url in (gh,read_url):
                   headers["Authorization"] = "Bearer "+env["GH"]
@@ -251,27 +243,35 @@ jobs:
           if count not in range(4): raise SystemExit("Invalid batch size")
           new = 0
           if count:
-              feed = api(mc+"?tournaments=bot-testing-area&statuses=open&forecast_type=binary&include_description=true&limit=50")
               candidates = []
               seen = set(rows)
-              for post in feed["results"]:
-                  q = post.get("question") or {}
-                  if q.get("type")!="binary" or q.get("status")!="open": continue
-                  if type(q.get("id")) is not int or str(q["id"]) in seen: continue
-                  for k in ("title","description","resolution_criteria","fine_print"):
-                      q[k] = q.get(k) or post.get(k)
-                  if not q["title"] or not q["resolution_criteria"]: continue
-                  close = q.get("scheduled_close_time")
+              def collect(feed,pool):
+                  for post in feed["results"]:
+                      q = post.get("question") or {}
+                      if q.get("type")!="binary" or q.get("status")!="open": continue
+                      if type(q.get("id")) is not int or str(q["id"]) in seen: continue
+                      for k in ("title","description","resolution_criteria","fine_print"):
+                          q[k] = q.get(k) or post.get(k)
+                      if not q["title"] or not q["resolution_criteria"]: continue
+                      close = q.get("scheduled_close_time")
+                      try:
+                          if not close or date(close)<=now(): continue
+                          due = date(q.get("scheduled_resolve_time") or close)
+                          if due<=now(): continue
+                      except (ValueError,TypeError,AttributeError):
+                          continue
+                      seen.add(str(q["id"]))
+                      candidates.append((due,post,q,pool))
+              filters = "?statuses=open&forecast_type=binary&include_description=true&limit=100"
+              collect(api(mc+"?tournaments=bot-testing-area&"+filters[1:]),"bot-testing-area")
+              # Only public GETs without credentials for supplemental practice.
+              if len(candidates)<count:
                   try:
-                      if not close or date(close)<=now(): continue
-                      due = date(q.get("scheduled_resolve_time") or close)
-                      if due<=now(): continue
-                  except (ValueError,TypeError,AttributeError):
-                      continue
-                  seen.add(str(q["id"]))
-                  candidates.append((due,post,q))
+                      collect(api(mc+filters),"public-practice")
+                  except (OSError,ValueError) as e:
+                      print("Public feed unavailable",type(e).__name__,getattr(e,"code",""))
               print("Eligible unique questions",len(candidates),flush=True)
-              for due,post,q in sorted(candidates,key=lambda x:x[0])[:count+2]:
+              for due,post,q,pool in sorted(candidates,key=lambda x:(x[3]!="bot-testing-area",x[0]))[:count+2]:
                   if new>=count or calls>=24: break
                   key = str(q["id"])
                   try:
@@ -284,7 +284,7 @@ jobs:
                       rows[key] = dict(post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
-                          title=q["title"],version="3.3",sources=list(sources),
+                          title=q["title"],pool=pool,version="3.3",sources=list(sources),
                           review=len(values)==3,run=env.get("GITHUB_RUN_ID"))
                   except Exception as e:
                       reason = str(e) if isinstance(e,InvalidReply) else type(e).__name__+" "+str(getattr(e,"code",""))
@@ -296,6 +296,7 @@ jobs:
                   new += 1
                   report(f'## [ID {key}]({mc.replace("/api/posts/","/questions/")}{post["id"]}/) · ДА {p}% · НЕ {100-p}%')
                   report("    "+html.escape(" ".join(q["title"].split())))
+                  report("Секция · "+pool)
                   if len(values)==2: report("Без успешен преглед · средно от A и B")
                   for label,x in zip(["A","B","Преглед"],estimates):
                       report("    "+html.escape(" ".join(f'{label} {x["p"]}% {x["model"]} {x["why"]}'.split())))
