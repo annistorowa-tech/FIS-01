@@ -1,4 +1,3 @@
-
 name: FIS-01 V3 Batch Forecasting
 on:
   workflow_dispatch:
