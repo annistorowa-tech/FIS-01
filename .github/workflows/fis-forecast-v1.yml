@@ -29,7 +29,7 @@ jobs:
           RESULT: ${{ inputs.outcome }}
         shell: python
         run: |
-          import os, json, time, base64, statistics, re, html
+          import os, json, time, base64, statistics, re, html, signal
           from datetime import datetime, timezone
           from urllib.request import Request, urlopen
           from urllib.parse import urlencode
@@ -40,6 +40,9 @@ jobs:
           mc = "https://www.metaculus.com/api/posts/"
           gh = "https://api.github.com/repos/"+env["GITHUB_REPOSITORY"]+"/contents/data/fis-v3.json"
           router = "https://openrouter.ai/api/v1/chat/completions"
+          def deadline(signum, frame):
+              raise TimeoutError("Request deadline exceeded")
+
           def api(url, body=None):
               headers = {"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"}
               method = "GET"
@@ -55,8 +58,16 @@ jobs:
               if body:
                   headers["Content-Type"] = "application/json"
                   data = json.dumps(body).encode()
-              with urlopen(Request(url,data,headers,method=method),timeout=65) as r:
-                  return json.load(r)
+              # Bound total time even when the provider sends periodic keep-alives.
+              seconds = 90 if url==router else 20
+              previous = signal.signal(signal.SIGALRM,deadline)
+              signal.alarm(seconds)
+              try:
+                  with urlopen(Request(url,data,headers,method=method),timeout=seconds) as r:
+                      return json.load(r)
+              finally:
+                  signal.alarm(0)
+                  signal.signal(signal.SIGALRM,previous)
 
           def report(line):
               with open(env["GITHUB_STEP_SUMMARY"],"a") as f:
@@ -104,6 +115,7 @@ jobs:
           def ask(task,context,kind,preferred="openrouter/free"):
               global calls
               for attempt in range(3):
+                  print(kind,"attempt",attempt+1,flush=True)
                   if calls>=24: raise InvalidReply("request limit")
                   calls += 1
                   body = dict(model=preferred if attempt==0 else "openrouter/free",
