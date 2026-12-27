@@ -1,22 +1,14 @@
-name: FIS-01 V5 Batch Forecasting
+name: FIS-01 V6 Daily Forecasting
 on:
-  workflow_dispatch:
-    inputs:
-      count:
-        description: "New forecasts (0 = score only)"
-        type: choice
-        options: ["0", "1", "2", "3"]
-        default: "3"
-      outcome:
-        description: "Optional verified result for a closed question, e.g. 12345=yes"
-        type: string
-        required: false
+  push:
+    branches: [feature/fis-v6-daily]
+    paths: ['.github/workflows/fis-forecast-v1.yml']
 permissions:
   contents: write
 concurrency: fis-v3-ledger
 jobs:
   batch:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/feature/fis-v6-daily' && github.repository == 'annistorowa-tech/FIS-01'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -25,8 +17,9 @@ jobs:
           GH: ${{ github.token }}
           MC: ${{ secrets.METACULUS_TOKEN }}
           AI: ${{ secrets.OPENROUTER_API_KEY }}
-          COUNT: ${{ inputs.count }}
-          RESULT: ${{ inputs.outcome }}
+          DAILY: "true"
+          COUNT: ""
+          RESULT: ""
         shell: python
         run: |
           import os, json, time, base64, statistics, re, html, signal
@@ -83,7 +76,17 @@ jobs:
           def score(p,y):
               return (p/100-int(y=="yes"))**2
 
+          from zoneinfo import ZoneInfo
+          daily = env.get("DAILY","false").lower()=="true"
+          day = now().astimezone(ZoneInfo("Europe/Sofia")).date().isoformat()
+          call_limit = 16 if daily else 24
+          stop_at = time.monotonic()+29*60
           calls = 0
+
+          def remaining(rows):
+              if not daily: return int(env["COUNT"])
+              return max(0,2-sum(row.get("daily_date")==day for row in rows.values()))
+
 
           class InvalidReply(ValueError):
               pass
@@ -118,9 +121,11 @@ jobs:
 
           def ask(task,context,kind,preferred="openrouter/free"):
               global calls
+              if preferred!="openrouter/free" and not preferred.endswith(":free"):
+                  raise ValueError("Only free routes allowed")
               for attempt in range(3):
                   print(kind,"attempt",attempt+1,flush=True)
-                  if calls>=24: raise InvalidReply("request limit")
+                  if calls>=call_limit or time.monotonic()>=stop_at: raise InvalidReply("request limit")
                   calls += 1
                   body = dict(model=preferred if attempt==0 else "openrouter/free",
                       max_tokens=6144,
@@ -283,7 +288,7 @@ jobs:
           def dashboard(rows):
               groups,counts,bins,pending,void,manual_count = performance(rows)
               n = len(groups["Общо"])
-              lines = ["# FIS-01 V5 · Резултати и калибрация","",
+              lines = ["# FIS-01 V6 · Резултати и калибрация","",
                   f"**{len(rows)} прогнози** · {n} с официален резултат · {len(pending)} без официален резултат · {void} анулирани",
                   "",f"Ръчно въведени резултати в изчакване · {manual_count}. В оценките участват само потвърдените от API отговори „да“ и „не“.",""]
               if n:
@@ -406,10 +411,10 @@ jobs:
               before = snapshot
               print("Checkpoint verified by GitHub, total rows",len(rows),flush=True)
 
-          manual = env.get("RESULT","").lower().strip()
+          manual = "" if daily else env.get("RESULT","").lower().strip()
           if manual and (not re.fullmatch(r"[0-9]+=(yes|no)",manual) or manual.split("=")[0] not in rows):
               raise SystemExit("Use existing Question ID=yes or ID=no")
-          report("# FIS-01 V5 · Тест без подаване към Metaculus")
+          report("# FIS-01 V6 · Тест без подаване към Metaculus")
           for key,row in rows.items():
               if row.get("via")=="API" and row.get("y"): continue
               try:
@@ -430,7 +435,11 @@ jobs:
                   report("Недостъпен резултат за "+key+" · "+type(e).__name__)
 
           checkpoint()
-          count = int(env["COUNT"])
+          count = remaining(rows)
+          if daily:
+              print("Sofia day",day,"remaining",count,flush=True)
+              report(f"Автоматично изпълнение · {day} · остават {count} от 2 дневни прогнози")
+              publish_stats(dashboard(rows))
           if count not in range(4): raise SystemExit("Invalid batch size")
           new = 0
           if count:
@@ -454,16 +463,22 @@ jobs:
                       seen.add(str(q["id"]))
                       candidates.append((due,post,q,pool))
               filters = "?statuses=open&forecast_type=binary&include_description=true&limit=100"
-              collect(api(mc+"?tournaments=bot-testing-area&"+filters[1:]),"bot-testing-area")
+              feed_errors = 0
+              try:
+                  collect(api(mc+"?tournaments=bot-testing-area&"+filters[1:]),"bot-testing-area")
+              except (OSError,ValueError,KeyError,TypeError) as e:
+                  feed_errors += 1
+                  print("Testing feed unavailable",type(e).__name__)
               # Only public GETs without credentials for supplemental practice.
               if len(candidates)<count:
                   try:
                       collect(api(mc+filters),"public-practice")
                   except (OSError,ValueError) as e:
+                      feed_errors += 1
                       print("Public feed unavailable",type(e).__name__,getattr(e,"code",""))
               print("Eligible unique questions",len(candidates),flush=True)
               for due,post,q,pool in sorted(candidates,key=lambda x:(x[3]!="bot-testing-area",x[0]))[:count+2]:
-                  if new>=count or calls>=24: break
+                  if new>=count or calls>=call_limit or time.monotonic()>=stop_at: break
                   key = str(q["id"])
                   try:
                       if key in rows or date(q["scheduled_close_time"])<=now(): continue
@@ -474,10 +489,10 @@ jobs:
                       p = statistics.median(values)
                       evidence = evidence_report(estimates,sources)
                       print("Sources",len(sources),"news",evidence["news"],"domains",evidence["domains"],flush=True)
-                      rows[key] = dict(evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
+                      rows[key] = dict(daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
-                          title=q["title"],pool=pool,version="5",sources=list(sources),
+                          title=q["title"],pool=pool,version="6",sources=list(sources),
                           review=len(values)==3,run=env.get("GITHUB_RUN_ID"))
                   except Exception as e:
                       reason = str(e) if isinstance(e,InvalidReply) else type(e).__name__+" "+str(getattr(e,"code",""))
@@ -487,6 +502,7 @@ jobs:
                       continue
                   checkpoint()
                   new += 1
+                  if daily: publish_stats(dashboard(rows))
                   report(f'## [ID {key}]({mc.replace("/api/posts/","/questions/")}{post["id"]}/) · ДА {p}% · НЕ {100-p}%')
                   report("    "+html.escape(" ".join(q["title"].split())))
                   report("Секция · "+pool)
@@ -516,5 +532,6 @@ jobs:
           print("Official outcomes",len(scores),"Performance report verified")
           if count and not new:
               report("Няма нова прогноза. Провери наличните въпроси и логовете.")
+              if feed_errors==2: raise SystemExit("Both feeds unavailable")
               if candidates: raise SystemExit("All forecasts failed")
-          print("FIS-01 V5 complete")
+          print("FIS-01 V6 complete")
