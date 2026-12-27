@@ -135,6 +135,12 @@ class HistoryTests(unittest.TestCase):
     def service(self, url, body=None):
         import base64
         from urllib.error import HTTPError
+        if "/data/performance.md" in url:
+            if body:
+                self.saved = {"content":body["content"],"sha":"report"}
+            if not hasattr(self,"saved"):
+                raise HTTPError(url,404,"",{},None)
+            return self.saved
         if body:
             self.assertTrue(url.endswith("/contents/data/fis-v3.json"))
             self.assertEqual(body["branch"], "offline")
@@ -204,3 +210,31 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(self.history[-1]["3"]["pool"], "bot-testing-area")
         self.assertEqual(self.history[-1]["1"]["pool"], "public-practice")
 
+
+    def test_paired_model_scores_and_bins(self):
+        scope = {}
+        exec(self.start, scope)
+        def row(p, y, model, via="API"):
+            return dict(p=p, y=y, via=via, models=[model,"other"], abc=[p-10,p+10],
+                        post=1, title="Election")
+        rows = {"1":row(20,"yes","one"),"2":row(80,"no","two"),
+                "3":row(50,"yes","one","manual"),"4":row(40,"void","two")}
+        groups,counts,bins,pending,void,manual = scope["performance"](rows)
+        self.assertEqual((len(groups["Общо"]),len(pending),void,manual),(2,1,1,1))
+        self.assertEqual(sorted(bins),[1,4])
+        self.assertAlmostEqual(scope["stats"](groups["A / one"])[3],.81-.64)
+        self.assertAlmostEqual(scope["stats"](groups["A / two"])[3],.49-.64)
+        self.assertIn("0.6400",scope["dashboard"](rows))
+
+    def test_manual_replaced_by_official_and_report_reused(self):
+        self.run_batch()
+        self.history[-1]["1"].update(y="no",via="manual")
+        self.resolutions={1:"yes"}
+        os.environ["COUNT"]="0"
+        state=self.run_batch()
+        self.assertEqual(self.history[-1]["1"]["via"],"API")
+        self.assertAlmostEqual(state["scores"][0],.49)
+        self.assertIn("Калибрация",state["markdown"])
+        first=self.saved
+        self.run_batch()
+        self.assertIs(first,self.saved)
