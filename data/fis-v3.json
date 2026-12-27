@@ -199,5 +199,108 @@
     ],
     "review": true,
     "run": "52171357923"
+  },
+  "46918": {
+    "daily_date": "2026-12-27",
+    "evidence": {
+      "news": 0,
+      "domains": 0,
+      "warnings": [
+        "Няма скорошни новини",
+        "Липсва валиден цитат",
+        "Няма цитирана новина"
+      ],
+      "references": [
+        {
+          "cited": [],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "W145422",
+            "W25473",
+            "W5043544"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "W145422",
+            "W25473",
+            "W5043544"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "W25473": {
+          "url": "https://en.wikipedia.org/?curid=25473",
+          "kind": "background"
+        },
+        "W145422": {
+          "url": "https://en.wikipedia.org/?curid=145422",
+          "kind": "background"
+        },
+        "W5043544": {
+          "url": "https://en.wikipedia.org/?curid=5043544",
+          "kind": "background"
+        },
+        "W72291407": {
+          "url": "https://en.wikipedia.org/?curid=72291407",
+          "kind": "background"
+        },
+        "W78461749": {
+          "url": "https://en.wikipedia.org/?curid=78461749",
+          "kind": "background"
+        },
+        "W79337461": {
+          "url": "https://en.wikipedia.org/?curid=79337461",
+          "kind": "background"
+        },
+        "W71244652": {
+          "url": "https://en.wikipedia.org/?curid=71244652",
+          "kind": "background"
+        },
+        "W77280609": {
+          "url": "https://en.wikipedia.org/?curid=77280609",
+          "kind": "background"
+        },
+        "W83157483": {
+          "url": "https://en.wikipedia.org/?curid=83157483",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 46660,
+    "p": 12,
+    "abc": [
+      12,
+      12,
+      5
+    ],
+    "at": "2026-12-27T21:16:20.305218+00:00",
+    "close": "2026-12-30T12:00:00Z",
+    "due": "2027-01-01T06:39:00+00:00",
+    "models": [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "particle-ai/particle-1:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    ],
+    "title": "Will any of these high-ranking U.S. officials leave office before January 1, 2027?",
+    "pool": "public-practice",
+    "version": "6",
+    "sources": [
+      "W25473",
+      "W145422",
+      "W5043544",
+      "W72291407",
+      "W78461749",
+      "W79337461",
+      "W71244652",
+      "W77280609",
+      "W83157483"
+    ],
+    "review": true,
+    "run": "52172248068"
   }
 }
