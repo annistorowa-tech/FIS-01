@@ -1,22 +1,14 @@
-name: FIS-01 V4 Batch Forecasting
+name: FIS-01 V5 Batch Forecasting
 on:
-  workflow_dispatch:
-    inputs:
-      count:
-        description: "New forecasts (0 = score only)"
-        type: choice
-        options: ["0", "1", "2", "3"]
-        default: "3"
-      outcome:
-        description: "Optional verified result for a closed question, e.g. 12345=yes"
-        type: string
-        required: false
+  push:
+    branches: [feature/fis-v5-calibration]
+    paths: ['.github/workflows/fis-forecast-v1.yml']
 permissions:
   contents: write
 concurrency: fis-v3-ledger
 jobs:
   batch:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/feature/fis-v5-calibration'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -24,9 +16,8 @@ jobs:
         env:
           GH: ${{ github.token }}
           MC: ${{ secrets.METACULUS_TOKEN }}
-          AI: ${{ secrets.OPENROUTER_API_KEY }}
-          COUNT: ${{ inputs.count }}
-          RESULT: ${{ inputs.outcome }}
+          COUNT: "0"
+          RESULT: ""
         shell: python
         run: |
           import os, json, time, base64, statistics, re, html, signal
@@ -41,6 +32,8 @@ jobs:
           gh = "https://api.github.com/repos/"+env["GITHUB_REPOSITORY"]+"/contents/data/fis-v3.json"
           branch = env.get("GITHUB_REF_NAME","main")
           read_url = gh+"?"+urlencode({"ref":branch})
+          stats_url = gh.rsplit("/",1)[0]+"/performance.md"
+          stats_read = stats_url+"?"+urlencode({"ref":branch})
           router = "https://openrouter.ai/api/v1/chat/completions"
           def deadline(signum, frame):
               raise TimeoutError("Request deadline exceeded")
@@ -50,7 +43,7 @@ jobs:
               method = "GET"
               if url.startswith(mc) and not url.startswith(mc+"?statuses="):
                   headers["Authorization"] = "Token "+env["MC"]
-              elif url in (gh,read_url):
+              elif url in (gh,read_url,stats_url,stats_read):
                   headers["Authorization"] = "Bearer "+env["GH"]
                   if body: method = "PUT"
               elif url == router:
@@ -232,6 +225,104 @@ jobs:
                   index={k:{field:v[field] for field in ("url","kind","publisher","date") if field in v}
                          for k,v in sources.items() if isinstance(v,dict)})
 
+          from collections import defaultdict, Counter
+
+          def category(title):
+              for name,pattern in (
+                  ("Сигурност",r"\b(de facto control|ceasefire|military|war|invasion|troops)\b"),
+                  ("Политика",r"\b(election|elections|nominee|minister|president|vote)\b"),
+                  ("Икономика",r"\b(tariffs?|trade|gdp|inflation|commercial|revenue|market|interest rates?)\b"),
+                  ("Технологии",r"\b(ai|artificial intelligence|software|llm|robot)\b"),
+                  ("Климат",r"\b(climate|temperature|snow|rainfall|hurricane)\b")):
+                  if re.search(pattern,title,re.I): return name
+              return "Други"
+
+          def performance(rows):
+              groups = defaultdict(list)
+              counts = Counter()
+              bins = defaultdict(list)
+              pending = []
+              void = manual_count = 0
+              for key,r in rows.items():
+                  topic = category(r.get("title",""))
+                  counts[topic] += 1
+                  y = r.get("y")
+                  if y=="void":
+                      void += 1
+                      continue
+                  if y not in ("yes","no") or r.get("via")!="API":
+                      if y in ("yes","no"): manual_count += 1
+                      pending.append((r.get("due",""),key,r,topic))
+                      continue
+                  p = r["p"]
+                  point = (p,y,p)
+                  groups["Общо"].append(point)
+                  groups[topic].append(point)
+                  bins[min(4,int(p//20))].append(point)
+                  for role,model,v in zip(("A","B","Преглед"),r.get("models",[]),r.get("abc",[])):
+                      groups[role].append((v,y,p))
+                      groups[role+" / "+model].append((v,y,p))
+              return groups,counts,bins,pending,void,manual_count
+
+          def stats(points):
+              avg = statistics.mean
+              brier = avg(score(p,y) for p,y,_ in points)
+              predicted = avg(p for p,_,_ in points)
+              actual = avg(100*int(y=="yes") for _,y,_ in points)
+              return brier,predicted,actual,brier-avg(score(f,y) for _,y,f in points)
+
+          def dashboard(rows):
+              groups,counts,bins,pending,void,manual_count = performance(rows)
+              n = len(groups["Общо"])
+              lines = ["# FIS-01 V5 · Резултати и калибрация","",
+                  f"**{len(rows)} прогнози** · {n} с официален резултат · {len(pending)} без официален резултат · {void} анулирани",
+                  "",f"Ръчно въведени резултати в изчакване · {manual_count}. В оценките участват само потвърдените от API отговори „да“ и „не“.",""]
+              if n:
+                  b,p,y,_ = stats(groups["Общо"])
+                  lines.extend([f"**Brier {b:.4f}** · постоянна прогноза 50% дава 0.2500 · средно отклонение {p-y:+.1f} пр. п.","",
+                      "По-нисък Brier е по-добър. Положително отклонение означава завишена вероятност за „да“. Малките извадки са несигурни.","",
+                      "## Сравнение по роли и модели","",
+                      "Δ е Brier на реда минус Brier на общата прогноза върху същите въпроси. При положителна Δ общата прогноза е по-добра. Прегледът вижда оценките на A и B.","",
+                      "| Роля / модел | N | Brier | Δ | Отклонение, пр. п. |","|---|---:|---:|---:|---:|"])
+                  for label in ["Общо","A","B","Преглед"]+sorted(k for k in groups if " / " in k):
+                      if not groups[label]: continue
+                      b,p,y,d = stats(groups[label])
+                      safe = re.sub(r"[^a-zA-Zа-яА-Я0-9 /:_.?+-]","",label)
+                      lines.append(f"| {safe} | {len(groups[label])} | {b:.4f} | {d:+.4f} | {p-y:+.1f} |")
+                  lines.extend(["","## Калибрация на общата прогноза","","| Интервал | N | Средна прогноза | Реално „да“ |","|---|---:|---:|---:|"])
+                  for i,points in sorted(bins.items()):
+                      _,p,y,_ = stats(points)
+                      lines.append(f"| {i*20} до под {i*20+20}% | {len(points)} | {p:.1f}% | {y:.1f}% |")
+              else:
+                  lines.extend(["**Все още няма официални резултати.** Brier, сравнението по модели и калибрацията ще се появят след първия потвърден резултат и ново изпълнение.",""])
+              lines.extend(["","## Теми","","Темите се определят по ключови думи в заглавието.","","| Тема | Общо | Оценени | Brier |","|---|---:|---:|---:|"])
+              for topic,total in sorted(counts.items()):
+                  pts = groups[topic]
+                  val = f"{stats(pts)[0]:.4f}" if pts else "—"
+                  lines.append(f"| {topic} | {total} | {len(pts)} | {val} |")
+              if pending:
+                  lines.extend(["","## Очаквани резултати","","Планираните дати са в UTC и могат да се променят.","","| Дата | Въпрос | Тема | ДА |","|---|---|---|---:|"])
+                  for due,key,r,topic in sorted(pending)[:100]:
+                      title = re.sub(r"[^\w .,'?%-]"," ",r.get("title",key))[:160]
+                      lines.append(f"| {due[:10]} | [{title}](https://www.metaculus.com/questions/{int(r['post'])}/) | {topic} | {r['p']}% |")
+              return "\n".join(lines)+"\n"
+
+          def publish_stats(markdown):
+              sha_report = None
+              try:
+                  old = api(stats_read)
+                  if base64.b64decode(old["content"]).decode()==markdown: return
+                  sha_report = old["sha"]
+              except HTTPError as e:
+                  if e.code!=404: raise
+              update = dict(branch=branch,message="Refresh FIS performance report",
+                            content=base64.b64encode(markdown.encode()).decode())
+              if sha_report: update["sha"] = sha_report
+              api(stats_url,update)
+              if base64.b64decode(api(stats_read)["content"]).decode()!=markdown:
+                  raise SystemExit("Performance read-back mismatch")
+
+
           def research(term,sources):
               if not term: return
               try:
@@ -309,12 +400,13 @@ jobs:
           manual = env.get("RESULT","").lower().strip()
           if manual and (not re.fullmatch(r"[0-9]+=(yes|no)",manual) or manual.split("=")[0] not in rows):
               raise SystemExit("Use existing Question ID=yes or ID=no")
-          report("# FIS-01 V4 · Тест без подаване към Metaculus")
+          report("# FIS-01 V5 · Тест без подаване към Metaculus")
           for key,row in rows.items():
-              if row.get("y") and not manual.startswith(key+"="): continue
+              if row.get("via")=="API" and row.get("y"): continue
               try:
                   q = api(mc+str(int(row["post"]))+"/")["question"]
                   if str(q["id"])!=key: raise ValueError()
+                  print("Question",key,"status",q["status"],flush=True)
                   y = str(q.get("resolution")).lower()
                   if q["status"]=="resolved" and y in ("yes","no"):
                       row.update(y=y,via="API")
@@ -325,6 +417,7 @@ jobs:
                   elif manual.startswith(key+"="):
                       report("Резултатът не е записан. Провери статуса на "+key)
               except Exception as e:
+                  print("Unavailable",key,type(e).__name__)
                   report("Недостъпен резултат за "+key+" · "+type(e).__name__)
 
           checkpoint()
@@ -375,7 +468,7 @@ jobs:
                       rows[key] = dict(evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
-                          title=q["title"],pool=pool,version="4",sources=list(sources),
+                          title=q["title"],pool=pool,version="5",sources=list(sources),
                           review=len(values)==3,run=env.get("GITHUB_RUN_ID"))
                   except Exception as e:
                       reason = str(e) if isinstance(e,InvalidReply) else type(e).__name__+" "+str(getattr(e,"code",""))
@@ -406,10 +499,13 @@ jobs:
               if json.loads(base64.b64decode(check["content"])) != rows:
                   raise SystemExit("Ledger read-back mismatch")
               print("Read-back OK",len(rows))
-          scores = [score(r["p"],r["y"]) for r in rows.values() if r.get("y") in ("yes","no")]
-          report(f"Нови {new} · Общо {len(rows)} · Оценени {len(scores)} · AI заявки {calls}")
-          report("Brier Score · "+(f"{statistics.mean(scores):.4f}" if scores else "няма резултати"))
+          scores = [score(p,y) for p,y,_ in performance(rows)[0]["Общо"]]
+          report(f"Нови {new} · AI заявки {calls}")
+          markdown = dashboard(rows)
+          report(markdown)
+          publish_stats(markdown)
+          print("Official outcomes",len(scores),"Performance report verified")
           if count and not new:
               report("Няма нова прогноза. Провери наличните въпроси и логовете.")
               if candidates: raise SystemExit("All forecasts failed")
-          print("FIS-01 V4 complete")
+          print("FIS-01 V5 complete")
