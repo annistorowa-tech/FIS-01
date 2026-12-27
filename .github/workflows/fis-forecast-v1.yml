@@ -1,4 +1,4 @@
-name: FIS-01 V3.3 Batch Forecasting
+name: FIS-01 V4 Batch Forecasting
 on:
   workflow_dispatch:
     inputs:
@@ -45,7 +45,7 @@ jobs:
           def deadline(signum, frame):
               raise TimeoutError("Request deadline exceeded")
 
-          def api(url, body=None):
+          def api(url, body=None, xml=False):
               headers = {"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"}
               method = "GET"
               if url.startswith(mc) and not url.startswith(mc+"?statuses="):
@@ -66,7 +66,7 @@ jobs:
               signal.alarm(seconds)
               try:
                   with urlopen(Request(url,data,headers,method=method),timeout=seconds) as r:
-                      return json.load(r)
+                      return r.read(1500001) if xml else json.load(r)
               finally:
                   signal.alarm(0)
                   signal.signal(signal.SIGALRM,previous)
@@ -144,6 +144,94 @@ jobs:
                   if attempt<2: time.sleep(2**(attempt+1))
               raise InvalidReply(kind+" exhausted retries")
 
+          from urllib.parse import urlsplit
+          from email.utils import parsedate_to_datetime
+          from xml.etree import ElementTree
+          from datetime import timedelta
+
+          def clean(value):
+              return " ".join(re.sub("<[^>]+>", " ", html.unescape(value or "")).split())
+
+          def words(value):
+              ignore = set("will would about before after than during with from have that this their what when which into they under more does over between first next year time most last".split())
+              return {w for w in re.findall(r"[a-z0-9]+",value.lower()) if len(w)>2 and not w.isdigit()} - ignore
+
+          def add_news(sources,topic,title,url,origin,stamp,summary=""):
+              try:
+                  title = clean(title)[:240]
+                  publisher = (urlsplit(origin).hostname or "").lower().removeprefix("www.")
+                  if not publisher or urlsplit(url).scheme!="https" or not urlsplit(url).hostname: return
+                  if not now()-timedelta(days=30)<=stamp<=now(): return
+                  terms = words(topic)
+                  if not terms or len(terms & words(title+" "+summary))<min(2,len(terms)): return
+                  news = [x for x in sources.values() if isinstance(x,dict) and x.get("publisher")]
+                  if len(news)>=8 or sum(x["publisher"]==publisher for x in news)>=2: return
+                  if any(x["url"]==url or words(title)==words(x["title"]) for x in news): return
+                  sources["N"+str(len(news)+1)] = dict(title=title,url=url,publisher=publisher,
+                      date=stamp.astimezone(timezone.utc).isoformat(),kind="summary" if summary else "headline",
+                      text=summary[:500] or title)
+              except (ValueError,TypeError,AttributeError):
+                  return
+
+          def read_feed(raw,topic,sources,search=False):
+              if len(raw)>1500000 or b"<!ENTITY" in raw.upper(): raise ValueError("Invalid RSS")
+              for item in ElementTree.fromstring(raw).findall("./channel/item")[:100]:
+                  try:
+                      stamp = parsedate_to_datetime(item.findtext("pubDate") or "")
+                      link = item.findtext("link") or ""
+                      source = item.find("source")
+                      origin = source.get("url","") if search and source is not None else link
+                      title = item.findtext("title") or ""
+                      if search: title = title.rsplit(" - ",1)[0]
+                      add_news(sources,topic,title,link,origin,stamp,
+                               "" if search else clean(item.findtext("description")))
+                  except (ValueError,TypeError,OverflowError):
+                      continue
+
+          feeds = {}
+          def recent(topic,query,sources):
+              for url in ("https://feeds.bbci.co.uk/news/world/rss.xml",
+                          "https://feeds.npr.org/1001/rss.xml",
+                          "https://news.google.com/rss/search?"+urlencode(dict(q=query+" when:30d",hl="en-US",gl="US",ceid="US:en"))):
+                  try:
+                      if url not in feeds: feeds[url] = api(url,xml=True)
+                      read_feed(feeds[url],topic,sources,"news.google.com" in url)
+                  except Exception as e:
+                      print(urlsplit(url).hostname,type(e).__name__,getattr(e,"code",""))
+              if sum(k.startswith("N") for k in sources)<2:
+                  try:
+                      params = dict(query=query,mode="ArtList",format="json",timespan="30d",maxrecords=10)
+                      for a in api("https://api.gdeltproject.org/api/v2/doc/doc?"+urlencode(params)).get("articles",[]):
+                          try:
+                              stamp = datetime.strptime(a["seendate"],"%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+                              add_news(sources,topic,a["title"],a["url"],a["url"],stamp)
+                          except (KeyError,ValueError,TypeError): continue
+                  except Exception as e:
+                      print("GDELT",type(e).__name__,getattr(e,"code",""))
+
+          def audit(estimate,sources):
+              refs = set(re.findall(r"\b[WN]\d+\b",estimate["why"]))
+              estimate.update(cited=sorted(refs.intersection(sources)),unknown=sorted(refs.difference(sources)))
+              return estimate
+
+          def evidence_report(estimates,sources):
+              news = [v for k,v in sources.items() if k.startswith("N")]
+              domains = {v["publisher"] for v in news}
+              flags = []
+              if not news: flags.append("Няма скорошни новини")
+              elif len(domains)<2: flags.append("Само един новинарски домейн")
+              if news and not any(v["kind"]=="summary" for v in news): flags.append("Само заглавия на новини")
+              if any(x.get("unknown") for x in estimates): flags.append("Непознати цитати")
+              if any(not x.get("cited") for x in estimates): flags.append("Липсва валиден цитат")
+              if not any(k.startswith("N") for x in estimates for k in x.get("cited",[])): flags.append("Няма цитирана новина")
+              if estimates[0]["model"]==estimates[1]["model"]: flags.append("Еднакъв модел A/B")
+              if abs(estimates[0]["p"]-estimates[1]["p"])>=20: flags.append("Разлика поне 20 пункта")
+              if len(estimates)<3: flags.append("Липсва преглед")
+              return dict(news=len(news),domains=len(domains),warnings=flags,
+                  references=[dict(cited=x.get("cited",[]),unknown=x.get("unknown",[])) for x in estimates],
+                  index={k:{field:v[field] for field in ("url","kind","publisher","date") if field in v}
+                         for k,v in sources.items() if isinstance(v,dict)})
+
           def research(term,sources):
               if not term: return
               try:
@@ -153,32 +241,25 @@ jobs:
                   data = api("https://en.wikipedia.org/w/api.php?"+urlencode(params))
                   for page in data.get("query",{}).get("pages",[]):
                       if page.get("extract"):
-                          sources["W"+str(int(page["pageid"]))] = page["extract"][:1300]
+                          sources["W"+str(int(page["pageid"]))] = dict(kind="background",url="https://en.wikipedia.org/?curid="+str(page["pageid"]),text=page["extract"][:1300])
               except Exception as e:
                   print("Wikipedia",type(e).__name__)
-              try:
-                  params = dict(query=term,mode="ArtList",format="json",timespan="30d",maxrecords=5)
-                  for a in api("https://api.gdeltproject.org/api/v2/doc/doc?"+urlencode(params)).get("articles",[]):
-                      if a.get("title") and a.get("url","").startswith("https://"):
-                          sources[a["url"]] = "Headline only: "+a["title"][:200]
-              except Exception as e:
-                  print("GDELT",type(e).__name__,getattr(e,"code",""))
-
           def forecast(q):
               ctx = {k:q.get(k) for k in ("title","description","resolution_criteria",
                   "fine_print","scheduled_close_time","scheduled_resolve_time")}
               ctx["utc"] = now().isoformat()
               try:
-                  query = ask('Return {"query":"short English background search terms"}',ctx,"query")
+                  query = ask('Return {"query":"2-4 specific English keywords for current news"}',ctx,"query")
               except InvalidReply:
                   query = q["title"][:100]
               sources = {}
+              recent(q["title"],query,sources)
               research(query,sources)
               ctx["sources"] = sources
               task = ('Forecast YES by the exact criteria. Headlines are not proof. '
-                      'Cite evidence IDs when available. Explain uncertainty in Bulgarian. '
+                      'In why cite supplied IDs like [N1] or [W123] exactly. Never invent IDs. Separate background and recent evidence. Explain uncertainty in Bulgarian. '
                       'Return keys p (numeric YES percent from 1 to 99), why (brief rationale), query (short English search for a disputed fact).')
-              a = ask(task+" Focus on base rates.",ctx,"A")
+              a = audit(ask(task+" Focus on base rates.",ctx,"A"),sources)
               other = "openrouter/free"
               try:
                   for m in api("https://openrouter.ai/api/v1/models")["data"]:
@@ -188,13 +269,13 @@ jobs:
                           break
               except Exception:
                   print("Free router fallback")
-              b = ask(task+" Focus on counterexamples and current conditions.",ctx,"B",other)
+              b = audit(ask(task+" Focus on counterexamples and current conditions.",ctx,"B",other),sources)
               for term in dict.fromkeys([a["query"],b["query"]]):
                   if term and term!=query: research(term,sources)
               if not sources: raise ValueError("No sources")
               ctx["estimates"] = [a,b]
               try:
-                  c = ask(task+" Review both estimates against sources. Flag unsupported claims.",ctx,"review")
+                  c = audit(ask(task+" Review both estimates against sources. Identify contradictions, unknown IDs and unsupported claims. State remaining uncertainty.",ctx,"review"),sources)
               except InvalidReply:
                   return [a,b],sources
               except HTTPError as e:
@@ -228,7 +309,7 @@ jobs:
           manual = env.get("RESULT","").lower().strip()
           if manual and (not re.fullmatch(r"[0-9]+=(yes|no)",manual) or manual.split("=")[0] not in rows):
               raise SystemExit("Use existing Question ID=yes or ID=no")
-          report("# FIS-01 V3.3 · Тест без подаване към Metaculus")
+          report("# FIS-01 V4 · Тест без подаване към Metaculus")
           for key,row in rows.items():
               if row.get("y") and not manual.startswith(key+"="): continue
               try:
@@ -289,10 +370,12 @@ jobs:
                       if now()>=date(q["scheduled_close_time"]): raise ValueError("Closed")
                       values = [x["p"] for x in estimates]
                       p = statistics.median(values)
-                      rows[key] = dict(post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
+                      evidence = evidence_report(estimates,sources)
+                      print("Sources",len(sources),"news",evidence["news"],"domains",evidence["domains"],flush=True)
+                      rows[key] = dict(evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
-                          title=q["title"],pool=pool,version="3.3",sources=list(sources),
+                          title=q["title"],pool=pool,version="4",sources=list(sources),
                           review=len(values)==3,run=env.get("GITHUB_RUN_ID"))
                   except Exception as e:
                       reason = str(e) if isinstance(e,InvalidReply) else type(e).__name__+" "+str(getattr(e,"code",""))
@@ -305,14 +388,15 @@ jobs:
                   report(f'## [ID {key}]({mc.replace("/api/posts/","/questions/")}{post["id"]}/) · ДА {p}% · НЕ {100-p}%')
                   report("    "+html.escape(" ".join(q["title"].split())))
                   report("Секция · "+pool)
+                  report(f'Новини за последните 30 дни · {evidence["news"]} · Домейни · {evidence["domains"]}')
+                  for warning in evidence["warnings"]: report("⚠ "+warning)
                   if len(values)==2: report("Без успешен преглед · средно от A и B")
                   for label,x in zip(["A","B","Преглед"],estimates):
+                      if x.get("unknown"): report(label+" · Невалидни цитати "+", ".join(x["unknown"]))
                       report("    "+html.escape(" ".join(f'{label} {x["p"]}% {x["model"]} {x["why"]}'.split())))
                   report("Различни модели A/B · "+("да" if estimates[0]["model"]!=estimates[1]["model"] else "не")+" · Източници "+str(len(sources)))
-                  for s in sources:
-                      url = "https://en.wikipedia.org/?curid="+s[1:] if s.startswith("W") else s
-                      report("    "+html.escape(" ".join(url.split())))
-
+                  for sid,meta in evidence["index"].items():
+                      report("    "+html.escape(" ".join((sid+" "+meta["kind"]+" "+meta["url"]).split())))
               report(f"Заявени {count} · Подходящи {len(candidates)} · Записани {new}")
               if new<count:
                   print(f"::warning::Saved {new} of {count} requested forecasts")
@@ -328,4 +412,4 @@ jobs:
           if count and not new:
               report("Няма нова прогноза. Провери наличните въпроси и логовете.")
               if candidates: raise SystemExit("All forecasts failed")
-          print("FIS-01 V3.3 complete")
+          print("FIS-01 V4 complete")
