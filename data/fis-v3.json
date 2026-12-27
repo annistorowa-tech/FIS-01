@@ -199,5 +199,225 @@
     ],
     "review": true,
     "run": "52171357923"
+  },
+  "46918": {
+    "daily_date": "2026-12-27",
+    "evidence": {
+      "news": 0,
+      "domains": 0,
+      "warnings": [
+        "Няма скорошни новини",
+        "Липсва валиден цитат",
+        "Няма цитирана новина"
+      ],
+      "references": [
+        {
+          "cited": [],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "W145422",
+            "W25473",
+            "W5043544"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "W145422",
+            "W25473",
+            "W5043544"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "W25473": {
+          "url": "https://en.wikipedia.org/?curid=25473",
+          "kind": "background"
+        },
+        "W145422": {
+          "url": "https://en.wikipedia.org/?curid=145422",
+          "kind": "background"
+        },
+        "W5043544": {
+          "url": "https://en.wikipedia.org/?curid=5043544",
+          "kind": "background"
+        },
+        "W72291407": {
+          "url": "https://en.wikipedia.org/?curid=72291407",
+          "kind": "background"
+        },
+        "W78461749": {
+          "url": "https://en.wikipedia.org/?curid=78461749",
+          "kind": "background"
+        },
+        "W79337461": {
+          "url": "https://en.wikipedia.org/?curid=79337461",
+          "kind": "background"
+        },
+        "W71244652": {
+          "url": "https://en.wikipedia.org/?curid=71244652",
+          "kind": "background"
+        },
+        "W77280609": {
+          "url": "https://en.wikipedia.org/?curid=77280609",
+          "kind": "background"
+        },
+        "W83157483": {
+          "url": "https://en.wikipedia.org/?curid=83157483",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 46660,
+    "p": 12,
+    "abc": [
+      12,
+      12,
+      5
+    ],
+    "at": "2026-12-27T21:16:20.305218+00:00",
+    "close": "2026-12-30T12:00:00Z",
+    "due": "2027-01-01T06:39:00+00:00",
+    "models": [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "particle-ai/particle-1:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    ],
+    "title": "Will any of these high-ranking U.S. officials leave office before January 1, 2027?",
+    "pool": "public-practice",
+    "version": "6",
+    "sources": [
+      "W25473",
+      "W145422",
+      "W5043544",
+      "W72291407",
+      "W78461749",
+      "W79337461",
+      "W71244652",
+      "W77280609",
+      "W83157483"
+    ],
+    "review": true,
+    "run": "52172248068"
+  },
+  "46710": {
+    "daily_date": "2026-12-27",
+    "evidence": {
+      "news": 3,
+      "domains": 3,
+      "warnings": [
+        "Само заглавия на новини"
+      ],
+      "references": [
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3",
+            "W51289996"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPZGZXNWExZ2hvdGEyeG1lbE1NczViMlZNRlNQUlN1Z05qTkhBTUJ2MnllTWVuM0hvc1hFS2RXeFZoLVFhU3RIajNKMU90SWdhd1h1TUt2aU9lRmNiTTNmSzZTbDg1akxhd24teklWWHZhdTBQdkhBbTg1bTNJMUx5TTVSMzBNZFM5cDNkTDdBdFlCN2VibzVXY0Z2SklkajTSAaQBQVVfeXFMTmdVbEdBcEdhWERSa3A2cVdrY2tEYlJ6d0F1VlpKcWFNZFdBWmJ6MWptNGZaeUtZSHhMekFUa1FvVlprVzdGXzdVNTlRdERJZ0hGWmRmY3lIeXdMLVNZRTlTZWFVSXBfMVhwdXlTYVBXSXpKNExIVmRNaTAyR0xDb2VtdWVjbjJ5YnZudXJkTkJmUm9yQnlOX0h4X1lZUjBuZ2JpZm8?oc=5",
+          "kind": "headline",
+          "publisher": "abcnews.com",
+          "date": "2026-12-25T19:10:35+00:00"
+        },
+        "N2": {
+          "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE5yZlFmRnFaZFZjSlk4bXAxVFljcE4wT3BMUm1iUUpiOU10NUpJbmdQcjFfVVJNNUNROG0zVktuZmljMUJ3cHBnWnBNY0M2R3JjTkNFUVRpNlRTTTZqRmZTSU8ycE1QaDEyMmtXd0xyZk1DMGQ5?oc=5",
+          "kind": "headline",
+          "publisher": "startribune.com",
+          "date": "2026-12-22T12:00:00+00:00"
+        },
+        "N3": {
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1hOUxPOGFFcGl0UTNhZkhUcm00Q1FwLXgxM3YxbkREZXY0NjI2d29CcnJfeURQQ0FlN0dLVklycDh6S0NoSXNHQUpTVXpta1pWQjZseFd1RXF4dFNoemlkbzZYMGpEdjJITTE5VDlPWVJTMUFXbWc?oc=5",
+          "kind": "headline",
+          "publisher": "aol.com",
+          "date": "2026-12-22T13:54:33+00:00"
+        },
+        "W216537": {
+          "url": "https://en.wikipedia.org/?curid=216537",
+          "kind": "background"
+        },
+        "W51289996": {
+          "url": "https://en.wikipedia.org/?curid=51289996",
+          "kind": "background"
+        },
+        "W82203651": {
+          "url": "https://en.wikipedia.org/?curid=82203651",
+          "kind": "background"
+        },
+        "W82067135": {
+          "url": "https://en.wikipedia.org/?curid=82067135",
+          "kind": "background"
+        },
+        "W72923042": {
+          "url": "https://en.wikipedia.org/?curid=72923042",
+          "kind": "background"
+        },
+        "W79512396": {
+          "url": "https://en.wikipedia.org/?curid=79512396",
+          "kind": "background"
+        },
+        "W79561481": {
+          "url": "https://en.wikipedia.org/?curid=79561481",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 46452,
+    "p": 5,
+    "abc": [
+      12,
+      2,
+      5
+    ],
+    "at": "2026-12-27T21:18:55.048771+00:00",
+    "close": "2026-12-30T22:00:00Z",
+    "due": "2027-01-01T10:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "liquid/lfm-3-1.7b:free",
+      "nvidia/nemotron-3.5-lightning:free"
+    ],
+    "title": "Will criminal or civil immigration charges be brought against Ilhan Omar before 2027?",
+    "pool": "public-practice",
+    "version": "6",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "W216537",
+      "W51289996",
+      "W82203651",
+      "W82067135",
+      "W72923042",
+      "W79512396",
+      "W79561481"
+    ],
+    "review": true,
+    "run": "52172248068"
   }
 }

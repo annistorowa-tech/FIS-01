@@ -238,3 +238,28 @@ class HistoryTests(unittest.TestCase):
         first=self.saved
         self.run_batch()
         self.assertIs(first,self.saved)
+
+    def test_schedule_repeat_and_next_day(self):
+        os.environ.update(DAILY="true", COUNT="", RESULT="ignore")
+        state = self.run_batch()
+        self.assertEqual(self.visited,[1,2])
+        self.assertEqual(state["call_limit"],16)
+        self.assertEqual(self.run_batch()["new"],0)
+        self.assertEqual(len(self.history),2)
+        for row in self.history[-1].values():
+            row["daily_date"]="2000-01-01"
+        self.run_batch()
+        self.assertEqual(self.visited,[1,2,3,4])
+
+    def test_daily_partial_recovery_and_score_only(self):
+        os.environ.update(DAILY="true", COUNT="")
+        self.run_batch()
+        self.history.pop()
+        self.resolutions={1:"yes"}
+        state=self.run_batch()
+        self.assertEqual(state["new"],1)
+        self.assertEqual(state["rows"]["1"]["via"],"API")
+        self.resolutions[2]="no"
+        state=self.run_batch()
+        self.assertEqual(len(state["scores"]),2)
+        self.assertEqual(state["new"],0)
