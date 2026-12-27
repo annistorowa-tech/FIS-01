@@ -1,25 +1,14 @@
-name: FIS-01 V6 Daily Forecasting
+name: FIS-01 V7 Daily Forecasting
 on:
-  schedule:
-    - cron: '17 8 * * *'
-      timezone: Europe/Sofia
-  workflow_dispatch:
-    inputs:
-      count:
-        description: "New forecasts (0 = score only)"
-        type: choice
-        options: ["0", "1", "2", "3"]
-        default: "3"
-      outcome:
-        description: "Optional verified result for a closed question, e.g. 12345=yes"
-        type: string
-        required: false
+  push:
+    branches: [feature/fis-v7-shadow]
+    paths: ['.github/workflows/fis-forecast-v1.yml']
 permissions:
   contents: write
 concurrency: fis-v3-ledger
 jobs:
   batch:
-    if: github.ref == 'refs/heads/main' && github.repository == 'annistorowa-tech/FIS-01'
+    if: github.ref == 'refs/heads/feature/fis-v7-shadow' && github.repository == 'annistorowa-tech/FIS-01'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -27,10 +16,9 @@ jobs:
         env:
           GH: ${{ github.token }}
           MC: ${{ secrets.METACULUS_TOKEN }}
-          AI: ${{ secrets.OPENROUTER_API_KEY }}
-          DAILY: ${{ github.event_name == 'schedule' }}
-          COUNT: ${{ inputs.count }}
-          RESULT: ${{ inputs.outcome }}
+          DAILY: "false"
+          COUNT: "0"
+          RESULT: ""
         shell: python
         run: |
           import os, json, time, base64, statistics, re, html, signal
@@ -262,6 +250,72 @@ jobs:
                   if re.search(pattern,title,re.I): return name
               return "Други"
 
+          def quality(evidence):
+              if not evidence or "references" not in evidence:
+                  return "няма архив на цитатите"
+              refs = evidence["references"]
+              index = evidence["index"]
+              if any(x["unknown"] for x in refs):
+                  return "непознат цитат"
+              if len(refs)<2 or any(not x["cited"] for x in refs[:2]):
+                  return "липсва цитат от A или B"
+              cited = [index[k] for x in refs[:2] for k in x["cited"] if k in index]
+              domains = {v["publisher"] for v in cited if v.get("publisher")}
+              if not domains:
+                  return "няма цитирана новина от A или B"
+              if any(v["kind"]=="summary" for v in cited):
+                  return "резюме"
+              if len(domains)>=2 and any(v["kind"]=="background" for v in cited):
+                  return "заглавия и контекст"
+              return "недостатъчен контекст"
+
+          ACCEPT = {"резюме","заглавия и контекст"}
+
+          def shadow(rows,title,models,values):
+              # Compare only the same A/B pair in the same roles on resolved questions.
+              # This function never changes the saved median.
+              pair = models[:2]
+              if len(pair)!=2 or len(set(pair))<2 or "?" in pair:
+                  return dict(status="no_pair")
+              history = [r for r in rows.values() if r.get("via")=="API" and
+                         r.get("y") in ("yes","no") and r.get("models",[])[:2]==pair and
+                         len(r.get("abc",[]))>=2]
+              if len(history)<30:
+                  return dict(status="waiting",n=len(history))
+              topic = category(title)
+              subset = [r for r in history if category(r.get("title",""))==topic]
+              use_topic = topic!="Други" and len(subset)>=20
+              sample = subset if use_topic else history
+              n = len(sample)
+              shrink = n/(n+30)
+              losses,offsets = [],[]
+              for i in range(2):
+                  losses.append(statistics.mean(score(r["abc"][i],r["y"]) for r in sample))
+                  bias = statistics.mean(r["abc"][i]-100*int(r["y"]=="yes") for r in sample)
+                  offsets.append(max(-5,min(5,-bias*shrink)))
+              a = max(.35,min(.65,.5+shrink*(losses[1]-losses[0])))
+              p = sum(w*max(1,min(99,v+d)) for w,v,d in zip((a,1-a),values,offsets))
+              return dict(status="shadow",n=n,scope=topic if use_topic else "Общо",
+                          weight_a=round(a,4),offsets=[round(d,2) for d in offsets],p=round(p,2))
+
+          def shadow_summary(rows):
+              states = Counter(quality(r.get("evidence")) for r in rows.values())
+              lines = ["","## V7 · Проверка на източниците","",
+                  "За всяка нова прогноза A и B трябва да цитират налични източници. Изисква се цитирано новинарско резюме или заглавия от поне два домейна плюс фонов материал. Неизвестен цитат блокира записа. Проверката не удостоверява истинността на твърденията.","",
+                  "Справка за записаните прогнози по сегашните правила. Предишните оценки са запазени.",""]
+              for reason,total in sorted(states.items()):
+                  lines.append(f"- {reason} · {total}")
+              trials = [r for r in rows.values() if r.get("shadow",{}).get("status")=="shadow"]
+              matched = [r for r in trials if r.get("via")=="API" and r.get("y") in ("yes","no")]
+              lines.extend(["","## Експериментални тежести","","Основната прогноза остава медианата. След 30 официални резултата за същата двойка A/B се записва отделна оценка. При поне 20 резултата по темата се използва тематичната извадка. Няма автоматично превключване.","",
+                  f"Паралелни прогнози · {len(trials)} · с потвърден резултат · {len(matched)}"])
+              if matched:
+                  for label,field in (("Медиана",None),("Експеримент","shadow")):
+                      loss = statistics.mean(score((r[field] if field else r)["p"],r["y"]) for r in matched)
+                      lines.append(f"- {label} · Brier {loss:.4f}")
+              return lines
+
+
           def performance(rows):
               groups = defaultdict(list)
               counts = Counter()
@@ -299,7 +353,7 @@ jobs:
           def dashboard(rows):
               groups,counts,bins,pending,void,manual_count = performance(rows)
               n = len(groups["Общо"])
-              lines = ["# FIS-01 V6 · Резултати и калибрация","",
+              lines = ["# FIS-01 V7 · Резултати и калибрация","",
                   f"**{len(rows)} прогнози** · {n} с официален резултат · {len(pending)} без официален резултат · {void} анулирани",
                   "",f"Ръчно въведени резултати в изчакване · {manual_count}. В оценките участват само потвърдените от API отговори „да“ и „не“.",""]
               if n:
@@ -330,6 +384,7 @@ jobs:
                   for due,key,r,topic in sorted(pending)[:100]:
                       title = re.sub(r"[^\w .,'?%-]"," ",r.get("title",key))[:160]
                       lines.append(f"| {due[:10]} | [{title}](https://www.metaculus.com/questions/{int(r['post'])}/) | {topic} | {r['p']}% |")
+              lines.extend(shadow_summary(rows))
               return "\n".join(lines)+"\n"
 
           def publish_stats(markdown):
@@ -373,7 +428,7 @@ jobs:
               research(query,sources)
               ctx["sources"] = sources
               task = ('Forecast YES by the exact criteria. Headlines are not proof. '
-                      'In why cite supplied IDs like [N1] or [W123] exactly. Never invent IDs. Separate background and recent evidence. Explain uncertainty in Bulgarian. '
+                      'In why cite only relevant supplied IDs. Where supported cite two distinct news publishers plus background, e.g. [N1] [N2] [W123]. Never invent IDs. Separate background and recent evidence. Explain uncertainty in Bulgarian. '
                       'Return keys p (numeric YES percent from 1 to 99), why (brief rationale), query (short English search for a disputed fact).')
               a = audit(ask(task+" Focus on base rates.",ctx,"A"),sources)
               other = "openrouter/free"
@@ -388,7 +443,7 @@ jobs:
               b = audit(ask(task+" Focus on counterexamples and current conditions.",ctx,"B",other),sources)
               for term in dict.fromkeys([a["query"],b["query"]]):
                   if term and term!=query: research(term,sources)
-              if not sources: raise ValueError("No sources")
+              if not sources: return [a,b],sources
               ctx["estimates"] = [a,b]
               try:
                   c = audit(ask(task+" Review both estimates against sources. Identify contradictions, unknown IDs and unsupported claims. State remaining uncertainty.",ctx,"review"),sources)
@@ -425,7 +480,7 @@ jobs:
           manual = "" if daily else env.get("RESULT","").lower().strip()
           if manual and (not re.fullmatch(r"[0-9]+=(yes|no)",manual) or manual.split("=")[0] not in rows):
               raise SystemExit("Use existing Question ID=yes or ID=no")
-          report("# FIS-01 V6 · Тест без подаване към Metaculus")
+          report("# FIS-01 V7 · Тест без подаване към Metaculus")
           for key,row in rows.items():
               if row.get("via")=="API" and row.get("y"): continue
               try:
@@ -454,6 +509,8 @@ jobs:
           if count not in range(4): raise SystemExit("Invalid batch size")
           new = 0
           if count:
+              rejected = 0
+              failures = 0
               candidates = []
               seen = set(rows)
               def collect(feed,pool):
@@ -481,7 +538,7 @@ jobs:
                   feed_errors += 1
                   print("Testing feed unavailable",type(e).__name__)
               # Only public GETs without credentials for supplemental practice.
-              if len(candidates)<count:
+              if len(candidates)<count+2:
                   try:
                       collect(api(mc+filters),"public-practice")
                   except (OSError,ValueError) as e:
@@ -500,12 +557,20 @@ jobs:
                       p = statistics.median(values)
                       evidence = evidence_report(estimates,sources)
                       print("Sources",len(sources),"news",evidence["news"],"domains",evidence["domains"],flush=True)
-                      rows[key] = dict(daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
+                      decision = quality(evidence)
+                      if decision not in ACCEPT:
+                          rejected += 1
+                          print("Evidence rejection",key,decision,flush=True)
+                          report(f"Пропуснат ID {key} · {decision}")
+                          continue
+                      trial = shadow(rows,q["title"],[x["model"] for x in estimates],values)
+                      rows[key] = dict(shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
-                          title=q["title"],pool=pool,version="6",sources=list(sources),
+                          title=q["title"],pool=pool,version="7",sources=list(sources),
                           review=len(values)==3,run=env.get("GITHUB_RUN_ID"))
                   except Exception as e:
+                      failures += 1
                       reason = str(e) if isinstance(e,InvalidReply) else type(e).__name__+" "+str(getattr(e,"code",""))
                       report("Пропуснат ID "+key+" · "+reason)
                       print("Skipped",key,reason,flush=True)
@@ -526,6 +591,7 @@ jobs:
                   report("Различни модели A/B · "+("да" if estimates[0]["model"]!=estimates[1]["model"] else "не")+" · Източници "+str(len(sources)))
                   for sid,meta in evidence["index"].items():
                       report("    "+html.escape(" ".join((sid+" "+meta["kind"]+" "+meta["url"]).split())))
+              report(f"Пропуснати заради източници · {rejected} · Технически грешки · {failures}")
               report(f"Заявени {count} · Подходящи {len(candidates)} · Записани {new}")
               if new<count:
                   print(f"::warning::Saved {new} of {count} requested forecasts")
@@ -544,5 +610,5 @@ jobs:
           if count and not new:
               report("Няма нова прогноза. Провери наличните въпроси и логовете.")
               if feed_errors==2: raise SystemExit("Both feeds unavailable")
-              if candidates: raise SystemExit("All forecasts failed")
-          print("FIS-01 V6 complete")
+              if failures: raise SystemExit("No forecasts saved; technical failures")
+          print("FIS-01 V7 complete")
