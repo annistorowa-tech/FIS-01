@@ -17,6 +17,8 @@ class BatchTests(unittest.TestCase):
             exec(compile(functions, str(path), "exec"), self.bot)
         self.bot["api"] = self.fake_api
         self.bot["research"] = lambda term, sources: sources.update(W1="test")
+        self.original_recent = self.bot["recent"]
+        self.bot["recent"] = lambda *args: None
         self.replies = iter([])
         self.sleep = patch("time.sleep")
         self.sleep.start()
@@ -62,6 +64,54 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(api.call_args.args[1]["model"], "openrouter/free")
         self.assertEqual(api.call_count, 2)
 
+
+
+    def test_news_window_topic_duplicates_and_publisher_limit(self):
+        from datetime import timedelta
+        sources = {}
+        stamp = self.bot["now"]()
+        def add(i,title,days=0):
+            self.bot["add_news"](sources,"Will London transit reopen?", title,
+                f"https://example.org/{i}","https://www.example.org",stamp-timedelta(days=days))
+        add(1,"London transit reopening")
+        add(2,"London transit reopening!")
+        add(3,"London transit update",31)
+        add(4,"London transit future",-1)
+        add(5,"Unrelated story")
+        self.assertEqual(len(sources),1)
+        add(6,"London transit disruption")
+        add(7,"London transit alternatives")
+        self.assertEqual(len(sources),2)
+
+    def test_feed_labels_and_citation_scope(self):
+        from email.utils import format_datetime
+        stamp = format_datetime(self.bot["now"]())
+        feed = f"""<rss><channel><item><title>London transit closed - News</title>
+            <source url="https://example.org">News</source>
+            <link>https://news.google.com/test</link><pubDate>{stamp}</pubDate>
+            <description>untrusted text</description></item></channel></rss>"""
+        sources = {}
+        self.bot["read_feed"](feed.encode(),"London transit",sources,True)
+        self.assertEqual(sources["N1"]["kind"], "headline")
+        self.assertEqual(sources["N1"]["publisher"], "example.org")
+        a = self.bot["audit"](dict(why="See [N1] [W22]",model="a",p=10),sources)
+        sources["W22"] = dict(kind="background")
+        b = self.bot["audit"](dict(why="[W22]",model="b",p=60),sources)
+        result = self.bot["evidence_report"]([a,b],sources)
+        self.assertEqual(a["unknown"], ["W22"])
+        self.assertEqual(b["cited"], ["W22"])
+        self.assertIn("Само заглавия на новини", result["warnings"])
+        self.assertIn("Непознати цитати", result["warnings"])
+        self.assertNotIn("text",result["index"]["N1"])
+
+    def test_unavailable_feeds_do_not_invent_sources(self):
+        from unittest.mock import Mock
+        self.bot["api"] = Mock(side_effect=TimeoutError)
+        sources = {}
+        self.original_recent("London transit","London transit",sources)
+        self.assertEqual(sources,{})
+        with self.assertRaises(ValueError):
+            self.bot["read_feed"](b"<!ENTITY fake>","London",sources)
 
 
 class HistoryTests(unittest.TestCase):
@@ -153,3 +203,4 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(self.visited, [3, 1, 2])
         self.assertEqual(self.history[-1]["3"]["pool"], "bot-testing-area")
         self.assertEqual(self.history[-1]["1"]["pool"], "public-practice")
+
