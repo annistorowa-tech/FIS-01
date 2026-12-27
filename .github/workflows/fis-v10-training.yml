@@ -1,0 +1,19 @@
+name: FIS V10 inspect training metadata
+on:
+  push:
+    branches: [feature/fis-v10-training]
+    paths: ['.github/workflows/fis-v10-training.yml']
+permissions: {}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          import json,os,urllib.request as u
+          req=u.Request("https://www.metaculus.com/api/posts/?tournaments=bot-testing-area&statuses=open&include_description=true&limit=50")
+          with u.urlopen(req,timeout=20) as r: posts=json.load(r)["results"]
+          for p in posts:
+              q=p.get("question") or {}
+              if not q: continue
+              print("AREA",p["id"],q["id"],q["type"],q.get("scaling"))
