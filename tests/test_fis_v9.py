@@ -72,3 +72,28 @@ class V9(unittest.TestCase):
         pages=[[post(i) for i in range(1,51)],[post(1),post(51,"numeric"),post(52,minutes=1)]]
         self.assertEqual(monitor("minibench",lambda e,i:pages[i//50],lambda:NOW),
                          dict(binary=50,numeric=1,excluded=1))
+
+    def test_practice_only_and_quota(self):
+        import io
+        import json
+        from fis_v9_practice import practice, AREA, ROUTER
+        requests=[]
+        def opener(req,timeout):
+            requests.append(req)
+            if req.full_url==AREA:
+                self.assertEqual(req.get_method(),"GET")
+                self.assertIsNone(req.get_header("Authorization"))
+                items=[post(i) for i in range(1,7)]
+                for item in items:
+                    item["question"]["scheduled_close_time"]="2099-01-01T00:00:00Z"
+                data={"results":items}
+            else:
+                self.assertEqual(req.full_url,ROUTER)
+                self.assertEqual(json.loads(req.data)["model"],"openrouter/free")
+                data={"choices":[{"message":{"content":json.dumps(answer(.48))}}]}
+            return io.BytesIO(json.dumps(data).encode())
+        db=sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        self.assertEqual(practice(db,"mock",opener)[1],4)
+        counts,calls=practice(db,"mock",opener)
+        self.assertEqual((counts["duplicate"],calls),(4,2))
