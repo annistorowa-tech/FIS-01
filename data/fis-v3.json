@@ -82,5 +82,122 @@
     "review": true,
     "run": "51915593195",
     "pool": "bot-testing-area"
+  },
+  "44836": {
+    "evidence": {
+      "news": 5,
+      "domains": 5,
+      "warnings": [
+        "Само заглавия на новини",
+        "Липсва валиден цитат"
+      ],
+      "references": [
+        {
+          "cited": [],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3",
+            "N4",
+            "N5",
+            "W125315",
+            "W160463"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3",
+            "N4",
+            "N5"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPZTRwcjRyeE1BNG1HUk1FdWlxbGp6RFFGVUxDcEpnNmJPMmhtNjVLTlJzWUlRTUpERXdPZ0ZBbVNLUWhWSWVEdkNHcjNFUEJCRjZfMENyY0RHUTZEUkpmTWEwZUhlNEM3clRteG9CM0lTV0cwUXFfd1Bmb0s4ZTkxcmVzTllZc2cweFpCQmFCTm9TNGhaZTVndUdQWHNOQ210WVZjOTFpTlhjZw?oc=5",
+          "kind": "headline",
+          "publisher": "nation.com.pk",
+          "date": "2026-11-28T20:33:00+00:00"
+        },
+        "N2": {
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNVjd6UVFqd25MMXlMb2pzQUZsakV2c3lYMVQ0RVpaTmRtQjdBcDR4V19VWWpXTWVaNjlPY1JmSW5WYzljOVpTeG5QY3UzOHdCeTNKZVlBeklnWEpXTU5Ncm9WLVpIM0dwdHNpUElCLWJxZG1fOW1YRi1FN1gwQ2JHWWpwZWh0Ty1CdGgzRVk2d0NEeGFWVmc?oc=5",
+          "kind": "headline",
+          "publisher": "tradersunion.com",
+          "date": "2026-12-13T08:00:00+00:00"
+        },
+        "N3": {
+          "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1Bb05FVW40YWIzNjhCbi1xaC1rVEN3TktXYnRzN2dLa1Z1Z1JsM00yWHJuRF9mY25idzlLUEl1NHFjMlRldkZldA?oc=5",
+          "kind": "headline",
+          "publisher": "dawn.com",
+          "date": "2026-11-29T08:00:00+00:00"
+        },
+        "N4": {
+          "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNYWh5Ykdka0xWdVVpaGhST3FmdWhkUWhpV3ZIMWFqampPWXJLdnBRRF9DQjV0eF92T0wwMFpMOHdtcE1RV1NDUUV0M0loODIyODh3dFA5ZVJNMVkwQjNxa2Ezekx0QXFQeHBpNDN0Q29Yb1ppSkJCNWV2WGE0UjRzU3FOMExIaHVGZThPM080TWg1Y3dKd1pDaFFZeTDSAVZBVV95cUxPYTVvVk9NQU5PdENkbTZFVlJMYkFoUjItYXpDLUtGNi0zcGcxVkxJUVBuY0pTV0xpekt2WHlYak9aT0tnV1pLRU4yVjZhYklXTW5aSTBtZw?oc=5",
+          "kind": "headline",
+          "publisher": "brecorder.com",
+          "date": "2026-12-23T23:40:48+00:00"
+        },
+        "N5": {
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOYTVkcTRNYWo3ZUtJWmY5a1ZsVmJOTEc4cHZqa0gzRUVUajU4VmZDaVBPN005dXNmQnR1ZWp3clZ0NnpWUVRNZFBkOEJndjl5bUxKVXBSM3JWdVVuNzdac0V1TXRPc2VLQ0EwRS0zNEFJTGdwNy1RSVl5MlRNdXRTODBRQUFlSHBlVGl2M0h4MUlQT0hNMVHSAZsBQVVfeXFMUC11RXNJVXRvbFlIXzdsSlpBZXZ6SGRBRTNGSEk1T19aYjlvNEZqcWdUOGVFUGJ5MkpUTV9GT1ZvRnZ4dC1GQnhDZFBubFZsMWJ4dE5KZlg3RGl1YmlqRXJPUFI1QkU0WGhmR1ZuZXU4TTkzTnJkY29Na1BQczFnTS1JYThwci1BcFZsbFREWklkMWJtNXlYU0RjTzA?oc=5",
+          "kind": "headline",
+          "publisher": "propakistani.pk",
+          "date": "2026-11-29T08:00:00+00:00"
+        },
+        "W23235": {
+          "url": "https://en.wikipedia.org/?curid=23235",
+          "kind": "background"
+        },
+        "W125315": {
+          "url": "https://en.wikipedia.org/?curid=125315",
+          "kind": "background"
+        },
+        "W160463": {
+          "url": "https://en.wikipedia.org/?curid=160463",
+          "kind": "background"
+        },
+        "W338778": {
+          "url": "https://en.wikipedia.org/?curid=338778",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 44677,
+    "p": 5,
+    "abc": [
+      5,
+      20,
+      5
+    ],
+    "at": "2026-12-27T21:06:17.684182+00:00",
+    "close": "2026-12-30T23:00:00Z",
+    "due": "2026-12-31T23:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "prime-intellect/intellect-4:free",
+      "liquid/lfm-3-1.7b:free"
+    ],
+    "title": "Will CBD Punjab launch a new commercial project in Lahore before 2027?",
+    "pool": "public-practice",
+    "version": "4",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N5",
+      "W23235",
+      "W125315",
+      "W160463",
+      "W338778"
+    ],
+    "review": true,
+    "run": "52171357923"
   }
 }
