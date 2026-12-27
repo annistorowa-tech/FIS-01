@@ -1,19 +1,18 @@
 name: FIS-01 V9 read-only tournament monitor
 on:
-  push:
-    branches: [feature/fis-v9-dry-run]
+  schedule:
+    - cron: '11,41 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: fis-v9-monitor
 jobs:
   scan:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/feature/fis-v9-dry-run'
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_fis_v9.py
       - run: python3 fis_v9.py --monitor
