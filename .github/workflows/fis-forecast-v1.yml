@@ -1,14 +1,25 @@
 name: FIS-01 V6 Daily Forecasting
 on:
-  push:
-    branches: [feature/fis-v6-daily]
-    paths: ['.github/workflows/fis-forecast-v1.yml']
+  schedule:
+    - cron: '17 8 * * *'
+      timezone: Europe/Sofia
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "New forecasts (0 = score only)"
+        type: choice
+        options: ["0", "1", "2", "3"]
+        default: "3"
+      outcome:
+        description: "Optional verified result for a closed question, e.g. 12345=yes"
+        type: string
+        required: false
 permissions:
   contents: write
 concurrency: fis-v3-ledger
 jobs:
   batch:
-    if: github.ref == 'refs/heads/feature/fis-v6-daily' && github.repository == 'annistorowa-tech/FIS-01'
+    if: github.ref == 'refs/heads/main' && github.repository == 'annistorowa-tech/FIS-01'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -17,9 +28,9 @@ jobs:
           GH: ${{ github.token }}
           MC: ${{ secrets.METACULUS_TOKEN }}
           AI: ${{ secrets.OPENROUTER_API_KEY }}
-          DAILY: "true"
-          COUNT: ""
-          RESULT: ""
+          DAILY: ${{ github.event_name == 'schedule' }}
+          COUNT: ${{ inputs.count }}
+          RESULT: ${{ inputs.outcome }}
         shell: python
         run: |
           import os, json, time, base64, statistics, re, html, signal
