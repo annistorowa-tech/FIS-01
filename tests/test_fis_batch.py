@@ -168,7 +168,9 @@ class HistoryTests(unittest.TestCase):
             self.visited.append(i)
             if i == fail:
                 raise ValueError("unusable")
-            return [dict(p=p, model="offline", why="test") for p in (20, 40)], {"W1": "test"}
+            return [dict(p=p, model=str(p), why="test", cited=["N1"], unknown=[])
+                    for p in (20, 40)], {"N1": dict(kind="summary", publisher="example.org",
+                                                    url="https://example.org")}
         scope = {}
         exec(self.start, scope)
         scope.update(api=self.service, forecast=forecast)
@@ -263,3 +265,53 @@ class HistoryTests(unittest.TestCase):
         state=self.run_batch()
         self.assertEqual(len(state["scores"]),2)
         self.assertEqual(state["new"],0)
+
+    def test_quality_rules(self):
+        scope = {}
+        exec(self.start, scope)
+        quality = scope["quality"]
+        index = {"N1":dict(kind="headline",publisher="a"),
+                 "N2":dict(kind="headline",publisher="b"),"W1":dict(kind="background")}
+        ev = dict(index=index,references=[dict(cited=["N1"],unknown=[]),
+                                          dict(cited=["N2"],unknown=[])])
+        self.assertNotIn(quality(ev),scope["ACCEPT"])
+        ev["references"][1]["cited"].append("W1")
+        self.assertIn(quality(ev),scope["ACCEPT"])
+        ev["references"][0]["unknown"].append("N3")
+        self.assertNotIn(quality(ev),scope["ACCEPT"])
+
+    def test_shadow_pair_scope_bounds_and_bias(self):
+        scope = {}
+        exec(self.start, scope)
+        f = scope["shadow"]
+        pair = ["a","b"]
+        rows = {i:dict(models=pair,abc=[95,5],title="Election" if i<20 else "Trade",
+                       y="yes",via="API") for i in range(30)}
+        def trial():
+            return f(rows,"Election",pair,[90,10])
+        for via in ["manual","missing"]:
+            rows[29]["via"]=via
+            self.assertEqual(trial()["status"],"waiting")
+        rows[29]["via"]="API"
+        rows[29]["y"]="void"
+        self.assertEqual(trial()["n"],29)
+        rows[29]["y"]="yes"
+        self.assertEqual(f(rows,"Election",pair[::-1],[10,90])["n"],0)
+        self.assertEqual(f(rows,"Election",["a","a"],[90,10])["status"],"no_pair")
+        self.assertEqual(trial()["scope"],"Политика")
+        self.assertEqual(trial()["n"],20)
+        self.assertEqual(trial()["weight_a"],.65)
+        self.assertEqual(trial()["offsets"],[2,5])
+        self.assertEqual(f(rows,"Trade",pair,[90,10])["scope"],"Общо")
+        self.assertEqual(f(rows,"Trade",pair,[99,99])["p"],99)
+
+    def test_abstain_without_writing_or_inventing_scores(self):
+        from unittest.mock import patch
+        scope = {}
+        exec(self.start, scope)
+        weak = [dict(p=50,model="a",why="no evidence",cited=[]) for _ in range(2)]
+        scope.update(api=self.service,forecast=lambda q:(weak,{}))
+        exec(self.batch,scope)
+        self.assertEqual(scope["rejected"],4)
+        self.assertFalse(self.history)
+        self.assertFalse(scope["scores"])
