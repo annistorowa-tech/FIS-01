@@ -1,19 +1,20 @@
-name: FIS V10 inspect training metadata
+name: FIS-01 V10 training check
 on:
   push:
     branches: [feature/fis-v10-training]
     paths: ['.github/workflows/fis-v10-training.yml']
-permissions: {}
+permissions:
+  contents: read
+concurrency: fis-training-47482
 jobs:
-  inspect:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - shell: python
-        run: |
-          import json,os,urllib.request as u
-          req=u.Request("https://www.metaculus.com/api/posts/?tournaments=bot-testing-area&statuses=open&include_description=true&limit=50")
-          with u.urlopen(req,timeout=20) as r: posts=json.load(r)["results"]
-          for p in posts:
-              q=p.get("question") or {}
-              if not q: continue
-              print("AREA",p["id"],q["id"],q["type"],q.get("scaling"))
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 fis_v10.py
+        env:
+          MC: ${{ secrets.METACULUS_TOKEN }}
+          SEND_ARCHIVE: "no"
