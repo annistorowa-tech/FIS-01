@@ -1,0 +1,29 @@
+# FIS-01 V5 · Резултати и калибрация
+
+**4 прогнози** · 0 с официален резултат · 4 без официален резултат · 0 анулирани
+
+Ръчно въведени резултати в изчакване · 0. В оценките участват само потвърдените от API отговори „да“ и „не“.
+
+**Все още няма официални резултати.** Brier, сравнението по модели и калибрацията ще се появят след първия потвърден резултат и ново изпълнение.
+
+
+## Теми
+
+Темите се определят по ключови думи в заглавието.
+
+| Тема | Общо | Оценени | Brier |
+|---|---:|---:|---:|
+| Икономика | 2 | 0 | — |
+| Политика | 1 | 0 | — |
+| Сигурност | 1 | 0 | — |
+
+## Очаквани резултати
+
+Планираните дати са в UTC и могат да се променят.
+
+| Дата | Въпрос | Тема | ДА |
+|---|---|---|---:|
+| 2026-12-27 | [Will a Section 301 overcapacity determination result in new US tariffs or trade measures specifically targeting China before 2027?](https://www.metaculus.com/questions/44883/) | Икономика | 60% |
+| 2026-12-31 | [Will Ukraine have de facto control of Dobropillia, Donetsk on December 31, 2026?](https://www.metaculus.com/questions/46464/) | Сигурност | 75% |
+| 2026-12-31 | [Will CBD Punjab launch a new commercial project in Lahore before 2027?](https://www.metaculus.com/questions/44677/) | Икономика | 5% |
+| 2029-01-01 | [Will anyone other than the Democratic or Republican nominee win a state in the 2028 US presidential election?](https://www.metaculus.com/questions/47236/) | Политика | 5% |
