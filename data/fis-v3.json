@@ -419,5 +419,164 @@
     ],
     "review": true,
     "run": "52172248068"
+  },
+  "45423": {
+    "shadow": {
+      "status": "waiting",
+      "n": 0
+    },
+    "quality": "заглавия и контекст",
+    "daily_date": "2026-12-28",
+    "evidence": {
+      "news": 8,
+      "domains": 7,
+      "warnings": [],
+      "references": [
+        {
+          "cited": [
+            "N6",
+            "N8",
+            "W29005"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N6",
+            "N7",
+            "W29005"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N6",
+            "N7",
+            "W29005"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://www.bbc.co.uk/news/articles/cw5yy4l24873o?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-27T17:51:10+00:00"
+        },
+        "N2": {
+          "url": "https://www.npr.org/2026/12/27/nx-s1-6093325/lawmakers-warn-trump-not-to-attack-cuba-as-us-flexes-its-muscle",
+          "kind": "summary",
+          "publisher": "npr.org",
+          "date": "2026-12-27T21:12:10+00:00"
+        },
+        "N3": {
+          "url": "https://www.npr.org/2026/12/27/g-s1-161208/israel-kills-hezbollah-military-chief-in-major-attack-in-lebanon",
+          "kind": "summary",
+          "publisher": "npr.org",
+          "date": "2026-12-27T14:56:47+00:00"
+        },
+        "N4": {
+          "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5nTzlhOGZTS180cWNtVG91c2VWRVJFYlk0cW5Ba1RHUEFOSEtldU15QktQT0EzRVY1ZVdZZ0VTRHVWTVhyN1IzeU1wbmlDMUhrQ3Roc1YxcmdMUQ?oc=5",
+          "kind": "headline",
+          "publisher": "britannica.com",
+          "date": "2026-12-22T08:00:00+00:00"
+        },
+        "N5": {
+          "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNSkpiNms4aU92MG1WdER5UV9xVVNNUmRmN0dfVk1xQk5CeXlJTHIzZzQ1S2pfczBfZDRkT0kyOFVWWmk2MEtNb1B1ZzlGN3cyam80ejNpRURkU2hxSjhNTHg2bE15bktiNmsybkFWUzlQU0wzQU5pck9NdWlQVWMzMXpPWDI5akJWZHRmbkdHakt2V1p3aTFWcl9nSkpCRVlmRV9nZXFCaGdBZXRWb3dKQTFEQnU5YlhIWThwV1B3?oc=5",
+          "kind": "headline",
+          "publisher": "energynow.com",
+          "date": "2026-12-26T11:48:03+00:00"
+        },
+        "N6": {
+          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9qY0h6ZUp0UWRJSGE2VW1nU1FmVy1HRXFvNzNIYmpWd3FKTDNrbWZMbXBhaHFpZFdOQ1IwdUpObjVtcGtDaWhwLU9Yc0RlS0tzXzVLWlJ5eS0tbTlW?oc=5",
+          "kind": "headline",
+          "publisher": "jpost.com",
+          "date": "2026-12-24T20:40:16+00:00"
+        },
+        "N7": {
+          "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPUlhBVFhvZzEzblM5QV9DWmk2M3lvQ0RCV1JpTTNSR2pEU2wwSF9adVcyYmVoQVRUdVZzckt5SXZpcWZJbVdJaTJFczNIVlhTX0huR0JFaGhYS2JjeDI3Unp6QWVHZ09HR0RLSVNsYzFZbmlESkctd1lyYTZMQm01RER5bkI0REh5ZDN6QVFiQVBCRnl4NG5la09iclVuNkVrS0Z6WndPU1NSQVlOTm9LVkVpU2lVR0ZT?oc=5",
+          "kind": "headline",
+          "publisher": "newsquawk.com",
+          "date": "2026-12-24T10:17:51+00:00"
+        },
+        "N8": {
+          "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQZlpkdVAwVnBURlJ6TkM4Y09MX0tuLXZhWF9xWTQzMl9vT3BwT3o3RDdYekJCeFVOTG95TzNUMEFjMlBqenJOMmRnR1I1b1VDX3NPcmw0WjRZNk5KYk9EeENvOTVzZTdOMy0tUmRaLTJJN3VVX0cwM2hpanFPbGZvWmZSNjZNakp2dkxXdDQwU0U4UQ?oc=5",
+          "kind": "headline",
+          "publisher": "usaherald.com",
+          "date": "2026-12-24T13:47:10+00:00"
+        },
+        "W29005": {
+          "url": "https://en.wikipedia.org/?curid=29005",
+          "kind": "background"
+        },
+        "W82550763": {
+          "url": "https://en.wikipedia.org/?curid=82550763",
+          "kind": "background"
+        },
+        "W82741240": {
+          "url": "https://en.wikipedia.org/?curid=82741240",
+          "kind": "background"
+        },
+        "W82251337": {
+          "url": "https://en.wikipedia.org/?curid=82251337",
+          "kind": "background"
+        },
+        "W82549902": {
+          "url": "https://en.wikipedia.org/?curid=82549902",
+          "kind": "background"
+        },
+        "W82533582": {
+          "url": "https://en.wikipedia.org/?curid=82533582",
+          "kind": "background"
+        },
+        "W82546969": {
+          "url": "https://en.wikipedia.org/?curid=82546969",
+          "kind": "background"
+        },
+        "W82559572": {
+          "url": "https://en.wikipedia.org/?curid=82559572",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 45230,
+    "p": 5,
+    "abc": [
+      5,
+      5,
+      5
+    ],
+    "at": "2026-12-28T07:38:21.283755+00:00",
+    "close": "2026-12-31T23:00:00Z",
+    "due": "2027-01-01T12:00:00+00:00",
+    "models": [
+      "liquid/lfm-3-1.7b:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "nvidia/nemotron-3.5-lightning:free"
+    ],
+    "title": "Will the United States attack Oman before 2027?",
+    "pool": "public-practice",
+    "version": "7",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N5",
+      "N6",
+      "N7",
+      "N8",
+      "W29005",
+      "W82550763",
+      "W82741240",
+      "W82251337",
+      "W82549902",
+      "W82533582",
+      "W82546969",
+      "W82559572"
+    ],
+    "review": true,
+    "run": "52248575001"
   }
 }
