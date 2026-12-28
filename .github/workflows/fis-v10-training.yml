@@ -1,0 +1,28 @@
+name: FIS-01 V10 training check
+on:
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: "Run free binary analysis without submitting"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: fis-training-47482
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'annistorowa-tech/FIS-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_fis_v10.py
+      - run: python3 fis_v10.py
+        env:
+          MC: ${{ secrets.METACULUS_TOKEN }}
+      - if: inputs.fresh
+        run: python3 fis_v10_analysis.py
+        env:
+          AI: ${{ secrets.OPENROUTER_API_KEY }}
