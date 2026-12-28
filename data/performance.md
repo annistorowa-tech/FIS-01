@@ -1,6 +1,6 @@
 # FIS-01 V7 · Резултати и калибрация
 
-**7 прогнози** · 0 с официален резултат · 7 без официален резултат · 0 анулирани
+**8 прогнози** · 0 с официален резултат · 8 без официален резултат · 0 анулирани
 
 Ръчно въведени резултати в изчакване · 0. В оценките участват само потвърдените от API отговори „да“ и „не“.
 
@@ -13,7 +13,7 @@
 
 | Тема | Общо | Оценени | Brier |
 |---|---:|---:|---:|
-| Други | 3 | 0 | — |
+| Други | 4 | 0 | — |
 | Икономика | 2 | 0 | — |
 | Политика | 1 | 0 | — |
 | Сигурност | 1 | 0 | — |
@@ -30,6 +30,7 @@
 | 2027-01-01 | [Will any of these high-ranking U.S. officials leave office before January 1, 2027?](https://www.metaculus.com/questions/46660/) | Други | 12% |
 | 2027-01-01 | [Will criminal or civil immigration charges be brought against Ilhan Omar before 2027?](https://www.metaculus.com/questions/46452/) | Други | 5% |
 | 2027-01-01 | [Will the United States attack Oman before 2027?](https://www.metaculus.com/questions/45230/) | Други | 5% |
+| 2027-01-01 | [Will a Préfecture de Police curfew be in effect anywhere in Paris on the night of New Year's Eve 2026?](https://www.metaculus.com/questions/46328/) | Други | 35% |
 | 2029-01-01 | [Will anyone other than the Democratic or Republican nominee win a state in the 2028 US presidential election?](https://www.metaculus.com/questions/47236/) | Политика | 5% |
 
 ## V7 · Проверка на източниците
@@ -41,6 +42,7 @@
 - заглавия и контекст · 2
 - липсва цитат от A или B · 2
 - няма архив на цитатите · 3
+- резюме · 1
 
 ## Експериментални тежести
 
