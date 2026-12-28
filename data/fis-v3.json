@@ -578,5 +578,109 @@
     ],
     "review": true,
     "run": "52248575001"
+  },
+  "46556": {
+    "shadow": {
+      "status": "waiting",
+      "n": 0
+    },
+    "quality": "резюме",
+    "daily_date": "2026-12-28",
+    "evidence": {
+      "news": 3,
+      "domains": 2,
+      "warnings": [],
+      "references": [
+        {
+          "cited": [
+            "N2",
+            "W22989"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3",
+            "W1550552",
+            "W22989"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N2",
+            "W22989"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://www.bbc.co.uk/news/articles/c60rrq5gnxpro?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-27T16:09:39+00:00"
+        },
+        "N2": {
+          "url": "https://www.bbc.co.uk/news/videos/cqvgge7yl0x4o?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-27T07:58:57+00:00"
+        },
+        "N3": {
+          "url": "https://www.npr.org/2026/12/26/nx-s1-6092810/israeli-protest-government-violent-eisenkot-incitement",
+          "kind": "summary",
+          "publisher": "npr.org",
+          "date": "2026-12-27T04:25:20+00:00"
+        },
+        "W22989": {
+          "url": "https://en.wikipedia.org/?curid=22989",
+          "kind": "background"
+        },
+        "W1550552": {
+          "url": "https://en.wikipedia.org/?curid=1550552",
+          "kind": "background"
+        },
+        "W23627": {
+          "url": "https://en.wikipedia.org/?curid=23627",
+          "kind": "background"
+        },
+        "W84387916": {
+          "url": "https://en.wikipedia.org/?curid=84387916",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 46328,
+    "p": 35,
+    "abc": [
+      35,
+      22,
+      35
+    ],
+    "at": "2026-12-28T07:40:42.457971+00:00",
+    "close": "2026-12-30T23:00:00Z",
+    "due": "2027-01-01T13:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    ],
+    "title": "Will a Préfecture de Police curfew be in effect anywhere in Paris on the night of New Year's Eve 2026?",
+    "pool": "public-practice",
+    "version": "7",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "W22989",
+      "W1550552",
+      "W23627",
+      "W84387916"
+    ],
+    "review": true,
+    "run": "52248575001"
   }
 }
