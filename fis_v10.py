@@ -1,4 +1,4 @@
-"""One fixed bot-testing-area transport rehearsal. No tournament write route."""
+"""Read-only verification of the single archived training submission."""
 import json
 import os
 import statistics
@@ -13,8 +13,7 @@ API = "https://www.metaculus.com/api/"
 AREA = "posts/?tournaments=bot-testing-area&statuses=open&include_description=true&limit=50"
 POST, QID = 47236, 47482
 DETAIL = f"posts/{POST}/"
-FORECAST = "questions/forecast/"
-COMMENT = "comments/create/"
+
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -22,17 +21,12 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def request(path, data=None):
-    if path not in ((AREA,DETAIL) if data is None else (FORECAST,COMMENT)):
+def request(path):
+    if path not in (AREA, DETAIL):
         raise ValueError("Unexpected endpoint")
-    req = Request(API+path, None if data is None else json.dumps(data,allow_nan=False).encode(),
-        headers={"Authorization":"Token "+os.environ["MC"], "Content-Type":"application/json"})
-    with build_opener(NoRedirect).open(req,timeout=30) as reply:
-        if data is None:
-            return json.load(reply)
-        if not 200 <= reply.status < 300:
-            raise RuntimeError("Write not confirmed")
-        return reply.status
+    req = Request(API + path, headers={"Authorization": "Token " + os.environ["MC"]})
+    with build_opener(NoRedirect).open(req, timeout=30) as reply:
+        return json.load(reply)
 
 
 def prior(q):
@@ -58,32 +52,20 @@ def fixed_draft(post):
         "Median of 5%, 10% and 5%. No new analysis. Not a tournament entry.")))
 
 
-def rehearsal(send=False, api=request):
+def rehearsal(api=request):
     area = api(AREA)["results"]
     if not any(p.get("id")==POST and (p.get("question") or {}).get("id")==QID for p in area):
         raise ValueError("Missing practice membership")
     post = api(DETAIL)
-    packet = fixed_draft(post)
-    if prior(post["question"]):
-        print("TRAINING existing forecast; no writes")
-        return
-    if not send:
-        print("TRAINING eligible, preview only")
-        return
-    status = api(FORECAST,[packet["prediction"]])
-    print("TRAINING forecast HTTP",status,flush=True)
-    if not packet["comment"]["is_private"] or packet["comment"]["on_post"]!=POST:
-        raise ValueError("Comment is not private")
-    status = api(COMMENT,packet["comment"])
-    print("TRAINING private comment HTTP",status,flush=True)
-    if not prior(api(DETAIL)["question"]):
-        raise RuntimeError("Forecast not visible yet; do not retry automatically")
-    print("TRAINING forecast confirmed")
+    fixed_draft(post)
+    if not prior(post["question"]):
+        raise RuntimeError("Training forecast missing")
+    print("TRAINING existing forecast confirmed, read only")
 
 
 if __name__=="__main__":
     try:
-        rehearsal(os.environ.get("SEND_ARCHIVE")=="yes")
+        rehearsal()
     except HTTPError as e:
         raise SystemExit(f"TRAINING stopped: HTTP {e.code}") from None
     except Exception as e:
