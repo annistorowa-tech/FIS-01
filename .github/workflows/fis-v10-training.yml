@@ -17,4 +17,4 @@ jobs:
       - run: python3 fis_v10.py
         env:
           MC: ${{ secrets.METACULUS_TOKEN }}
-          SEND_ARCHIVE: "no"
+          SEND_ARCHIVE: "yes"
