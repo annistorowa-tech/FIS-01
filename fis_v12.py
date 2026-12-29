@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 
 from fis_v9 import draft, eligible, utc, MARGIN, number
 from fis_v10_analysis import combine, engine
-from fis_v13 import Reliability, upstream_limit
+from fis_v13 import live_tracker, upstream_limit
 from fis_v11 import check_format, read
 
 SCHEMA = {
@@ -229,7 +229,7 @@ def preview(reader=read, clock=utc, setup=engine, limit=2, tracker=None):
 if __name__ == "__main__":
     if not os.getenv("AI"):
         raise SystemExit("Missing free provider key")
-    tracker = Reliability()
+    tracker = live_tracker()
     stats, _ = preview(tracker=tracker)
     lines = ["V13 MiniBench dry run · " + " · ".join(f"{k} {v}" for k,v in sorted(stats.items()))]
     lines.extend(tracker.summary())
