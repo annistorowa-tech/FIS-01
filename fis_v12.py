@@ -59,6 +59,7 @@ def generate(post, v, guard):
     v["recent"](q["title"], query, sources)
     guard()
     v["research"](query, sources)
+    guard()
     if not any(k.startswith("N") for k in sources):
         raise StopPreview("no_news")
     ctx["sources"] = sources
@@ -128,7 +129,9 @@ def preview(reader=read, clock=utc, setup=engine, limit=2):
     original = v["api"]
     def bounded(*args, **kwargs):
         guard()
-        return original(*args,**kwargs)
+        result = original(*args,**kwargs)
+        guard()
+        return result
     v["api"] = bounded
     for deadline, post in queue[:limit]:
         q = post["question"]
@@ -140,6 +143,8 @@ def preview(reader=read, clock=utc, setup=engine, limit=2):
             stats["validated"] += 1
         except StopPreview as exc:
             stats[str(exc)] += 1
+            if str(exc) in ("time_limit","call_limit"):
+                break
         except HTTPError as exc:
             stats["http_"+str(exc.code)] += 1
             if exc.code in (401,402,403,429):
@@ -159,5 +164,5 @@ if __name__ == "__main__":
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
             print(line,file=out)
-    if stats["available"] and not stats["validated"]:
+    if (stats["available"] or stats["invalid"]) and not stats["validated"]:
         raise SystemExit("No validated drafts")
