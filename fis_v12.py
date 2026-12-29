@@ -90,6 +90,12 @@ def generate(post, v, guard):
                   " and why, a short rationale with uncertainty. Cite relevant supplied source IDs in why "
                   "using [N1] notation. If relevant, each analyst should cite a news summary or two independent news publishers and one background item. No invented IDs. "
                   "Keep quantiles inside closed bounds.")
+        prompt += ' Use {"why":"... [N1]",' + {
+            "binary":'"p":number}',
+            "multiple_choice":'"forecast":{"exact option":number,...}}',
+            "numeric":'"forecast":[number,number,number,number,number]}',
+            "discrete":'"forecast":[number,number,number,number,number]}',
+        }[q["type"]] + ' Output no markdown. Use only actual source IDs. Limit why to 70 words.'
         for attempt in range(2):
             guard()
             if v["calls"] >= 12:
@@ -100,22 +106,34 @@ def generate(post, v, guard):
                                   dict(role="user",content=json.dumps(ctx))])
             if not attempt:
                 body["response_format"] = {"type":"json_object"}
-            result = v["api"](v["router"],body)
+            issue = "provider_reply"
+            try:
+                result = v["api"](v["router"],body)
+            except HTTPError:
+                raise
+            except (TimeoutError, OSError, ValueError):
+                if attempt:
+                    raise StopPreview("provider_unavailable") from None
+                continue
             try:
                 choice = result["choices"][0]
                 if choice.get("finish_reason") in ("length","content_filter","error"):
                     raise ValueError
+                issue = "invalid_json"
                 raw = choice["message"]["content"]
                 if isinstance(raw,list):
                     raw = "".join(x["text"] for x in raw if isinstance(x,dict) and isinstance(x.get("text"),str))
                 raw = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```")
                 obj = json.loads(raw)
+                issue = "invalid_rationale"
                 why = obj["why"]
                 if not isinstance(why,str) or not 1 <= len(why) <= 1500:
                     raise ValueError
+                issue = "invalid_citations"
                 row = v["audit"](dict(why=why), sources)
                 if row["unknown"] or not row["cited"]:
                     raise ValueError
+                issue = "invalid_forecast"
                 if q["type"] == "binary":
                     row["p"] = number(obj["p"])
                     value = row["p"]/100
@@ -126,7 +144,8 @@ def generate(post, v, guard):
                 break
             except (KeyError, IndexError, TypeError, ValueError, AttributeError, ArithmeticError):
                 if attempt:
-                    raise StopPreview("invalid_model_reply") from None
+                    raise StopPreview(issue) from None
+                prompt += " Fix the previous validation issue: " + issue
     try:
         return combine(post,rows,sources,v)
     except ValueError:
@@ -170,7 +189,7 @@ def preview(reader=read, clock=utc, setup=engine, limit=2):
             if exc.code in (401,402,403,429):
                 break
         except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
-            stats["failed"] += 1
+            stats["analysis_failure"] += 1
     stats["calls"] = v["calls"]
     return stats, packets
 
