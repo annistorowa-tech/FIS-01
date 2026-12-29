@@ -81,3 +81,20 @@ class Reliability:
             good,total = self.models.get(key,[0,0])
             if total and self.before.get(key)!=[good,total]:
                 yield f"MODEL {key} · valid replies {good}/{total}"
+
+
+def upstream_limit(error):
+    """Retry only an explicit upstream 429, never a general or ambiguous quota."""
+    if error.code != 429:
+        return False
+    try:
+        detail = json.loads(error.read(16384))["error"]
+        provider = detail["metadata"]["provider_name"]
+        msg = detail["message"].lower()
+        raw = str(detail["metadata"].get("raw","")).lower()
+        if any(s in msg+" "+raw for s in ("daily","per-day","per-min","account","quota","credits")):
+            return False
+        return bool(provider and provider.lower() != "openrouter" and
+                    ("rate-limited upstream" in raw or "rate-limited upstream" in msg))
+    except (ValueError,TypeError,KeyError,AttributeError,OSError):
+        return False
