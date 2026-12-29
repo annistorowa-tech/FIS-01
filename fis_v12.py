@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 
 from fis_v9 import draft, eligible, utc, MARGIN, number
 from fis_v10_analysis import combine, engine
-from fis_v13 import Reliability
+from fis_v13 import Reliability, upstream_limit
 from fis_v11 import check_format, read
 
 SCHEMA = {
@@ -124,6 +124,11 @@ def generate(post, v, guard):
             try:
                 result = v["api"](v["router"],body)
             except HTTPError as error:
+                if tracker and not attempt and upstream_limit(error):
+                    delay = (error.headers or {}).get("Retry-After","5")
+                    if delay.isdigit() and int(delay)<=30:
+                        time.sleep(max(5,int(delay)))
+                        continue
                 if tracker and not attempt and error.code in (400,404,408,500,502,503,504):
                     continue
                 raise
