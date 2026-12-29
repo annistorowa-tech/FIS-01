@@ -9,6 +9,14 @@ from fis_v13 import live_tracker
 
 def economy_tracker():
     tracker = live_tracker()
+    # Branch caches cannot be restored by main. Seed measured failures just once.
+    # GitHub rehearsals 52547672254 and 52548252502, including one rate limit.
+    if not tracker.data.get("economy_baseline"):
+        for key, count in (("nvidia/nemotron-3.5-super-vl:free",2),
+                           ("liquid/lfm-3-1.7b:free",1),("particle-ai/particle-1:free",1)):
+            tracker.models.setdefault(key,[0,0])[1] += count
+        tracker.before = {k:list(v) for k,v in tracker.models.items()}
+        tracker.data["economy_baseline"] = True
     # Share response reliability, but never mix the two validation streaks.
     tracker.series = tracker.data.setdefault("economy_consecutive", [])
     return tracker
@@ -87,7 +95,7 @@ if __name__ == "__main__":
     if not os.getenv("AI"):
         raise SystemExit("Missing free provider key")
     tracker = economy_tracker()
-    print("V14 restored attempts",sum(v[1] for v in tracker.models.values()))
+    print("V14 starting attempts",sum(v[1] for v in tracker.models.values()))
     stats, _ = preview(tracker=tracker,analyze=economy)
     lines = ["V14 MiniBench rehearsal · " + " · ".join(f"{k} {v}" for k,v in sorted(stats.items()))]
     lines.extend(line.replace("V13 streak","V14 single-model streak") for line in tracker.summary())
