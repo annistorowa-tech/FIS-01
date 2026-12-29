@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 
 from fis_v9 import draft, eligible, utc, MARGIN, number
 from fis_v10_analysis import combine, engine
+from fis_v13 import live_tracker, upstream_limit
 from fis_v11 import check_format, read
 
 SCHEMA = {
@@ -62,7 +63,12 @@ def generate(post, v, guard):
     guard()
     if not any(s.get("kind") == "summary" for s in sources.values()):
         # Broaden the search before asking for judgments, never invent a source.
-        if v["calls"] < 12:
+        if v.get("reliability"):
+            term = " ".join(query.split()[:2])
+            if term and term != query:
+                v["recent"](q["title"],term,sources)
+                v["research"](term,sources)
+        elif v["calls"] < 12:
             try:
                 term = v["ask"]('Return {"query":"2 or 3 English keywords naming the central real-world entity or event, no dates"}',ctx,"query")
             except v["InvalidReply"]:
@@ -96,20 +102,35 @@ def generate(post, v, guard):
             "numeric":'"forecast":[number,number,number,number,number]}',
             "discrete":'"forecast":[number,number,number,number,number]}',
         }[q["type"]] + ' Output no markdown. Use only actual source IDs. Limit why to 70 words.'
+        tracker = v.get("reliability")
+        model = None
         for attempt in range(2):
             guard()
             if v["calls"] >= 12:
                 raise StopPreview("call_limit")
+            if tracker:
+                model = tracker.choose(model)
+                if not model:
+                    raise StopPreview("no_backup")
             v["calls"] += 1
             body = dict(model="openrouter/free",max_tokens=4096,
                         messages=[dict(role="system",content=prompt),
                                   dict(role="user",content=json.dumps(ctx))])
-            if not attempt:
+            if tracker:
+                tracker.prepare(model,body)
+            elif not attempt:
                 body["response_format"] = {"type":"json_object"}
             issue = "provider_reply"
             try:
                 result = v["api"](v["router"],body)
-            except HTTPError:
+            except HTTPError as error:
+                if tracker and not attempt and upstream_limit(error):
+                    delay = (error.headers or {}).get("Retry-After","5")
+                    if delay.isdigit() and int(delay)<=30:
+                        time.sleep(max(5,int(delay)))
+                        continue
+                if tracker and not attempt and error.code in (400,404,408,500,502,503,504):
+                    continue
                 raise
             except (TimeoutError, OSError, ValueError):
                 if attempt:
@@ -140,6 +161,8 @@ def generate(post, v, guard):
                 else:
                     value = row["forecast"] = obj["forecast"]
                 draft(post,dict(forecast=value,rationale=why))
+                if tracker:
+                    tracker.success(model)
                 rows.append(row)
                 break
             except (KeyError, IndexError, TypeError, ValueError, AttributeError, ArithmeticError):
@@ -152,7 +175,7 @@ def generate(post, v, guard):
         raise StopPreview("quality_rejected") from None
 
 
-def preview(reader=read, clock=utc, setup=engine, limit=2):
+def preview(reader=read, clock=utc, setup=engine, limit=2, tracker=None):
     if type(limit) is not int or not 1 <= limit <= 2:
         raise ValueError("batch limit")
     stats, packets = Counter(), {}
@@ -160,6 +183,12 @@ def preview(reader=read, clock=utc, setup=engine, limit=2):
     queue = candidates(reader,clock(),stats)
     stats["available"] = len(queue)
     v = setup()
+    if tracker:
+        queue = [pair for pair in queue if pair[1]["question"]["id"] not in tracker.series]
+        stats["new"] = len(queue)
+        if queue:
+            tracker.load(v["api"])
+            v["reliability"] = tracker
     def guard():
         if clock() >= deadline:
             raise StopPreview("expired")
@@ -190,6 +219,9 @@ def preview(reader=read, clock=utc, setup=engine, limit=2):
                 break
         except (OSError,ValueError,TypeError,KeyError,ArithmeticError,AttributeError):
             stats["analysis_failure"] += 1
+        finally:
+            if tracker:
+                tracker.finish(q["id"],q["id"] in packets)
     stats["calls"] = v["calls"]
     return stats, packets
 
@@ -197,11 +229,14 @@ def preview(reader=read, clock=utc, setup=engine, limit=2):
 if __name__ == "__main__":
     if not os.getenv("AI"):
         raise SystemExit("Missing free provider key")
-    stats, _ = preview()
-    line = "V12 MiniBench dry run · " + " · ".join(f"{k} {v}" for k,v in sorted(stats.items()))
-    print(line)
+    tracker = live_tracker()
+    stats, _ = preview(tracker=tracker)
+    lines = ["V13 MiniBench dry run · " + " · ".join(f"{k} {v}" for k,v in sorted(stats.items()))]
+    lines.extend(tracker.summary())
+    report = "\n\n".join(lines)
+    print(report)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
-            print(line,file=out)
-    if (stats["available"] or stats["invalid"]) and not stats["validated"]:
+            print(report,file=out)
+    if (stats["new"] or stats["invalid"]) and not stats["validated"]:
         raise SystemExit("No validated drafts")
