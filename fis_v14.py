@@ -58,7 +58,17 @@ def economy(post,v,guard):
               "or two distinct news publishers plus background when supported. Never invent IDs. "
               "Use at most 60 words per field. For the estimate use "+SCHEMA[kind]+
               ". Use closed bounds where specified. No markdown.")
-    body = dict(max_tokens=4096, messages=[dict(role="system",content=prompt),
+    sources = ctx["sources"]
+    summaries = [k for k,s in sources.items() if s["kind"]=="summary" and k.startswith("N")]
+    if summaries:
+        coverage = "Cite a relevant news summary from "+", ".join(summaries)
+    else:
+        publishers = {k:s["publisher"] for k,s in sources.items() if k.startswith("N")}
+        background = [k for k in sources if k.startswith("W")]
+        coverage = ("Across analysis and why cite two relevant news items from different publishers "
+                    +json.dumps(publishers)+" and at least one relevant background ID from "+", ".join(background))
+    prompt += " "+coverage+". If not supported, return an empty object. Keep the answer concise."
+    body = dict(max_tokens=6144, messages=[dict(role="system",content=prompt),
                 dict(role="user",content=json.dumps(ctx))])
     guard()
     model = tracker.choose()
@@ -77,6 +87,7 @@ if __name__ == "__main__":
     if not os.getenv("AI"):
         raise SystemExit("Missing free provider key")
     tracker = economy_tracker()
+    print("V14 restored attempts",sum(v[1] for v in tracker.models.values()))
     stats, _ = preview(tracker=tracker,analyze=economy)
     lines = ["V14 MiniBench rehearsal · " + " · ".join(f"{k} {v}" for k,v in sorted(stats.items()))]
     lines.extend(line.replace("V13 streak","V14 single-model streak") for line in tracker.summary())
