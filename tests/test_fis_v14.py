@@ -48,6 +48,11 @@ class EconomyTest(unittest.TestCase):
     def batch(self,posts):
         return preview(reader=lambda *_:posts,setup=lambda:self.v,tracker=self.t,analyze=economy)
 
+    def test_baseline_not_duplicated(self):
+        self.assertEqual(sum(m[1] for m in self.t.models.values()),4)
+        self.t.finish(1,False)
+        self.assertEqual(sum(m[1] for m in self.tracker().models.values()),4)
+
     def test_limit_and_cache(self):
         stats,packets = self.batch([post(1),post(1),post(2),post(3)])
         self.assertEqual((stats["validated"],self.calls),(2,2))
