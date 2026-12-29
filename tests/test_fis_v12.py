@@ -57,7 +57,7 @@ class TestPreview(unittest.TestCase):
         self.why = "[N99]"
         stats, packets = self.preview([post(1)])
         self.assertFalse(packets)
-        self.assertEqual(stats["invalid_model_reply"],1)
+        self.assertEqual(stats["invalid_citations"],1)
 
     def test_no_news(self):
         self.v["recent"] = lambda *_: None
@@ -88,6 +88,16 @@ class TestPreview(unittest.TestCase):
         stats, packets = self.preview([post(1),post(2)])
         self.assertEqual(stats["calls"],1)
         self.assertEqual(stats["http_429"],1)
+
+    def test_timeout_retry(self):
+        def slow(url,body):
+            if self.v["calls"]==1:
+                raise TimeoutError
+            return self.reply(url,body)
+        self.v["api"] = slow
+        stats, packets = self.preview([post(1)])
+        self.assertEqual(stats["calls"],4)
+        self.assertEqual(stats["validated"],1)
 
     def test_empty(self):
         self.assertEqual(self.preview([])[0]["calls"],0)
