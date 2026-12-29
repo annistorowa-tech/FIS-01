@@ -22,9 +22,9 @@ def allowed(m):
 
 
 class Reliability:
-    def __init__(self, path=STATE):
+    def __init__(self, path=STATE, baseline=None):
         self.path = path
-        self.data = json.loads(path.read_text()) if path.exists() else dict(models={}, consecutive=[])
+        self.data = json.loads(path.read_text()) if path.exists() else dict(models=baseline or {}, consecutive=[])
         self.models = self.data["models"]
         self.series = self.data["consecutive"]
         self.pool = {}
@@ -98,3 +98,13 @@ def upstream_limit(error):
                     ("rate-limited upstream" in raw or "rate-limited upstream" in msg))
     except (ValueError,TypeError,KeyError,AttributeError,OSError):
         return False
+
+def live_tracker():
+    # Aggregate accepted replies / requests in GitHub runs 52546122685 and 52546316148.
+    # No complete forecast was validated. Cache loss returns to this baseline.
+    return Reliability(baseline={
+        "google/gemma-4-31b-it:free": [0,2],
+        "google/gemma-4-26b-a4b-it:free": [0,1],
+        "nvidia/nemotron-3.5-super-vl:free": [1,1],
+        "z-ai/glm-5.3:free": [0,1],
+    })
