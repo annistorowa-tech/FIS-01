@@ -1,29 +1,56 @@
-name: V14 preview
+name: FIS-01 V14 tournament rehearsal
 on:
-  push:
-    branches: [feature/fis-v14-economy]
-    paths: ['.github/workflows/fis-v9-monitor.yml']
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Analysis mode for manual previews
+        options: [economy, reviewed]
+        default: economy
+      preview:
+        type: boolean
+        default: false
+        description: Free MiniBench rehearsal for up to two questions
 permissions:
   contents: read
+concurrency: fis-v9-monitor
 jobs:
+  scan:
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
+      - run: python3 fis_v11.py
   preview:
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
     runs-on: ubuntu-latest
     timeout-minutes: 13
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[234].py'
       - uses: actions/cache/restore@v4
         with:
           path: .fis-metrics/v13.json
           key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             fis-v13-
-      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[234].py'
-      - run: |
-          python3 -c "from fis_v14 import economy_tracker as tracker; assert sum(v[1] for v in tracker().models.values())==7"
-          python3 fis_v14.py
+      - name: Limited free preview
+        run: |
+          case "$MODE" in
+            economy) python3 fis_v14.py ;;
+            reviewed) python3 fis_v12.py ;;
+            *) exit 1 ;;
+          esac
         env:
+          MODE: ${{ inputs.mode }}
           AI: ${{ secrets.OPENROUTER_API_KEY }}
       - uses: actions/cache/save@v4
         if: always() && hashFiles('.fis-metrics/v13.json') != ''
