@@ -21,6 +21,7 @@ class TestPreview(unittest.TestCase):
         self.v = engine()
         self.v["recent"] = lambda a,b,c:c.update(N1=dict(kind="summary",url="https://example.org",publisher="example.org"))
         self.v["research"] = lambda *_:None
+        self.v["ask"] = lambda *_: "alternate"
         self.v["api"] = self.reply
         self.why = "Evidence [N1]"
         self.value = None
@@ -63,6 +64,12 @@ class TestPreview(unittest.TestCase):
         stats, packets = self.preview([post(1)])
         self.assertEqual(stats["calls"],0)
         self.assertFalse(packets)
+
+    def test_weak_evidence(self):
+        self.v["recent"] = lambda a,b,c:c.update(N1=dict(kind="headline",publisher="example.org"))
+        stats, packets = self.preview([post(1)])
+        self.assertFalse(packets)
+        self.assertEqual(stats["insufficient_sources"],1)
 
     def test_expired_after_review(self):
         def slow(url,body):
