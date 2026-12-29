@@ -10,11 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 13
     steps:
-      - shell: python
-        run: |
-          import json, urllib.request, re
-          for m in json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=15))["data"]:
-              if re.fullmatch(r"[\w./-]+:free",m["id"]):
-                  print("CAT",m["id"], "response_format" in m.get("supported_parameters",[]),m.get("context_length"))
-          url="https://www.metaculus.com/api/posts/?tournaments=minibench&statuses=open&limit=50"
-          print("OPEN",len(json.load(urllib.request.urlopen(url,timeout=20))["results"]))
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 fis_v12.py
+        env:
+          AI: ${{ secrets.OPENROUTER_API_KEY }}
