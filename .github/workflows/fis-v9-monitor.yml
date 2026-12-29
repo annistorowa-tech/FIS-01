@@ -1,36 +1,20 @@
-name: FIS-01 V12 tournament readiness and preview
+name: V13 preview
 on:
-  schedule:
-    - cron: '11,41 * * * *'
-  workflow_dispatch:
-    inputs:
-      preview:
-        type: boolean
-        default: false
-        description: Free MiniBench rehearsal for up to two questions
+  push:
+    branches: [feature/fis-v13-reliability]
+    paths: ['.github/workflows/fis-v9-monitor.yml']
 permissions:
   contents: read
-concurrency: fis-v9-monitor
 jobs:
-  scan:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
-      - run: python3 fis_v11.py
   preview:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
     runs-on: ubuntu-latest
     timeout-minutes: 13
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_fis_v12.py
-      - run: python3 fis_v12.py
-        env:
-          AI: ${{ secrets.OPENROUTER_API_KEY }}
+      - shell: python
+        run: |
+          import json, urllib.request, re
+          for m in json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=15))["data"]:
+              if re.fullmatch(r"[\w./-]+:free",m["id"]):
+                  print("CAT",m["id"], "response_format" in m.get("supported_parameters",[]),m.get("context_length"))
+          url="https://www.metaculus.com/api/posts/?tournaments=minibench&statuses=open&limit=50"
+          print("OPEN",len(json.load(urllib.request.urlopen(url,timeout=20))["results"]))
