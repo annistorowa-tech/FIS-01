@@ -1,10 +1,7 @@
-name: FIS-01 V11 tournament readiness
+name: FIS-01 V12 tournament readiness and preview
 on:
   schedule:
     - cron: '11,41 * * * *'
-  push:
-    branches: [feature/fis-v12-preview]
-    paths: ['.github/workflows/fis-v9-monitor.yml']
   workflow_dispatch:
     inputs:
       preview:
@@ -26,13 +23,14 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_fis_v11.py
       - run: python3 fis_v11.py
   preview:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/feature/fis-v12-preview' && github.event_name == 'push'
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
     runs-on: ubuntu-latest
     timeout-minutes: 13
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_fis_v12.py
       - run: python3 fis_v12.py
         env:
           AI: ${{ secrets.OPENROUTER_API_KEY }}
