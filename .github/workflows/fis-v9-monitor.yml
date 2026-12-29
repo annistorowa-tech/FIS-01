@@ -1,9 +1,14 @@
-name: FIS-01 V13 tournament readiness and reliability
+name: FIS-01 V14 tournament rehearsal
 on:
   schedule:
     - cron: '11,41 * * * *'
   workflow_dispatch:
     inputs:
+      mode:
+        type: choice
+        description: Analysis mode for manual previews
+        options: [economy, reviewed]
+        default: economy
       preview:
         type: boolean
         default: false
@@ -30,15 +35,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[23].py'
+      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[234].py'
       - uses: actions/cache/restore@v4
         with:
           path: .fis-metrics/v13.json
           key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             fis-v13-
-      - run: python3 fis_v12.py
+      - name: Limited free preview
+        run: |
+          case "$MODE" in
+            economy) python3 fis_v14.py ;;
+            reviewed) python3 fis_v12.py ;;
+            *) exit 1 ;;
+          esac
         env:
+          MODE: ${{ inputs.mode }}
           AI: ${{ secrets.OPENROUTER_API_KEY }}
       - uses: actions/cache/save@v4
         if: always() && hashFiles('.fis-metrics/v13.json') != ''

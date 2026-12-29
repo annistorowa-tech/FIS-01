@@ -48,7 +48,7 @@ def candidates(reader, now, stats):
     raise StopPreview("page_limit")
 
 
-def generate(post, v, guard):
+def research_context(post, v, guard):
     q = post["question"]
     ctx = {k:q.get(k) for k in ("title","description","resolution_criteria","fine_print",
            "scheduled_close_time","scheduled_resolve_time","options","scaling",
@@ -86,6 +86,13 @@ def generate(post, v, guard):
             len(publishers)<2 or not any(k.startswith("W") for k in sources)):
         raise StopPreview("insufficient_sources")
     ctx["sources"] = sources
+    return ctx
+
+
+def generate(post, v, guard):
+    q = post["question"]
+    ctx = research_context(post,v,guard)
+    sources = ctx["sources"]
     rows = []
     for role in ("Assess base rates.", "Assess recent changes and counterexamples.",
                  "Review both estimates and correct unsupported claims."):
@@ -175,7 +182,7 @@ def generate(post, v, guard):
         raise StopPreview("quality_rejected") from None
 
 
-def preview(reader=read, clock=utc, setup=engine, limit=2, tracker=None):
+def preview(reader=read, clock=utc, setup=engine, limit=2, tracker=None, analyze=generate):
     if type(limit) is not int or not 1 <= limit <= 2:
         raise ValueError("batch limit")
     stats, packets = Counter(), {}
@@ -205,7 +212,7 @@ def preview(reader=read, clock=utc, setup=engine, limit=2, tracker=None):
         q = post["question"]
         try:
             guard()
-            packet = generate(post,v,guard)
+            packet = analyze(post,v,guard)
             guard()
             packets[q["id"]] = packet
             stats["validated"] += 1
