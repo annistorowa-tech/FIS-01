@@ -1,7 +1,7 @@
 """Public tournament diagnostics only. No credentials, models or submissions."""
 import os
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, date
 from zoneinfo import ZoneInfo
 from fis_v9 import EVENTS, TYPES, MARGIN, eligible, utc, draft, number
 from urllib.parse import urlencode
@@ -78,6 +78,12 @@ def scan(event, reader=read, clock=utc):
     return counts, first, int((first-now).total_seconds()//60) if first else None
 
 
+def preseason(event, now):
+    # Calendar notice only. Never infer permission to submit from public listings.
+    return (event == "spring-futureeval-2027" and
+            now.astimezone(ZoneInfo("Europe/Sofia")).date() < date(2027,1,25))
+
+
 def main():
     lines = ["## FIS-01 V11 · Само наблюдение",
              "Подаването е изключено. Пробните стойности проверяват само формата.",
@@ -86,6 +92,8 @@ def main():
     failures = 0
     for event in EVENTS:
         lines.append("### " + event)
+        if preseason(event, utc()):
+            lines.append("Преди обявения старт на 25.01.2027 г. Данните са само за проверка на формата.")
         try:
             counts, first, minutes = scan(event)
         except Exception as exc:
@@ -95,10 +103,10 @@ def main():
         lines.append(" · ".join(f"{key} {counts[key]}" for key in TYPES))
         lines.append(" · ".join(f"{key} {counts[key]}" for key in
                                 ("checked","invalid","unsupported","excluded","duplicate")))
-        if first:
+        if first and not preseason(event, utc()):
             local = first.astimezone(ZoneInfo("Europe/Sofia"))
             lines.append(f"Първи вътрешен срок {local:%d.%m.%Y %H:%M} София · {minutes} мин. с оставен резерв от 10 мин.")
-        else:
+        elif not first:
             lines.append("Няма подходящи отворени въпроси.")
         failures += counts["invalid"]
     report = "\n\n".join(lines)
