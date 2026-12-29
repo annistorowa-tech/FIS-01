@@ -1,5 +1,8 @@
-name: FIS-01 V9 read-only tournament monitor
+name: FIS-01 V11 tournament readiness
 on:
+  push:
+    branches: [feature/fis-v11-readiness]
+    paths: ['.github/workflows/fis-v9-monitor.yml']
   schedule:
     - cron: '11,41 * * * *'
   workflow_dispatch:
@@ -8,11 +11,11 @@ permissions:
 concurrency: fis-v9-monitor
 jobs:
   scan:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
+    if: github.repository == 'annistorowa-tech/FIS-01' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/fis-v11-readiness')
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 fis_v9.py --monitor
+      - run: python3 fis_v11.py
