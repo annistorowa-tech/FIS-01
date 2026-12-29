@@ -88,6 +88,14 @@ class TestReliability(unittest.TestCase):
         self.t.finish(6,False)
         self.assertEqual(Reliability(self.path).series,[])
 
+    def test_history(self):
+        from fis_v13 import live_tracker
+        with patch.object(Path,"exists",return_value=False):
+            tracker = live_tracker()
+        tracker.load(self.api)
+        self.assertEqual(tracker.choose(),"nvidia/nemotron-3.5-super-vl:free")
+        self.assertEqual(tracker.series,[])
+
     def test_one_model(self):
         self.t.load(lambda _: {"data":[spec(PREFERRED[0])]})
         self.assertIsNone(self.t.choose(PREFERRED[0]))
