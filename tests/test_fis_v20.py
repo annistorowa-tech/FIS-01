@@ -65,3 +65,13 @@ class Discovery(unittest.TestCase):
         self.q["title"]="Tesla above $450"
         self.m["question"]="Will Tesla be above $450?"
         self.assertIn("ID 23",self.scan())
+
+    def test_conflicting_rules(self):
+        for a,b in [("30 consecutive days","10 calendar days"),
+                    ("before January 1, 2028","before 2030"),
+                    ("even if conditional","established relations")]:
+            self.q["resolution_criteria"]=a
+            self.m["description"]=b
+            result=self.scan()
+            self.assertIn("Отсяти по правила · 1",result)
+            self.assertNotIn("ID 23",result)
