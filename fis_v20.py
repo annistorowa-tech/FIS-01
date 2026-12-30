@@ -57,7 +57,7 @@ def rank(title, due, markets):
         common = left & right
         if len(common)<2 or not (common - {"us","uk","eu","attack","invade","war","president","trump","election","win","price"}):
             continue
-        if (left ^ right) & {"not","no","never","above","below","over","under","remain","leave","without","non","or","file","filing","test","blockade","attack","invade"}:
+        if (left ^ right) & {"not","no","never","above","below","over","under","remain","leave","without","non","or","file","filing","test","blockade","attack","invade","sever","normalize"}:
             continue
         score = 2*len(common)/(len(left)+len(right))
         if score >= .57:
