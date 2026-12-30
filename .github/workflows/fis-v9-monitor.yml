@@ -14,10 +14,7 @@ jobs:
           import json,urllib.request as u
           def get(url):
               return json.load(u.urlopen(u.Request(url,headers={"User-Agent":"FIS-01 public data check"}),timeout=10))
-          for slug in ["bitcoin-above-on-december-29-2026","bitcoin-above-on-january-1-2027","bitcoin-above-on-january-1"]:
-              try:
-                  e=get("https://gamma-api.polymarket.com/events/slug/"+slug)
-                  m=get("https://gamma-api.polymarket.com/markets/"+e["markets"][0]["id"])
-                  import hashlib
-                  print("V21",slug,m["question"],m["endDate"],m.get("umaResolutionStatus"),m["outcomePrices"],hashlib.sha256(m["description"].encode()).hexdigest())
-              except Exception as ex: print("V21",ex)
+          m=get("https://gamma-api.polymarket.com/events/slug/bitcoin-above-on-december-29-2026")["markets"][0]
+          print("V21",m["closed"],m["conditionId"],m.get("umaResolutionStatuses"))
+          b=get("https://clob.polymarket.com/markets/"+m["conditionId"])
+          print("V21",b.get("closed"),b.get("tokens"))
