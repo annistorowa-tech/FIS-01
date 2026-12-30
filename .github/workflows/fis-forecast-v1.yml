@@ -442,6 +442,8 @@ jobs:
               lines.extend(comparison(rows))
               from fis_v18 import report as accuracy_report
               lines.extend(accuracy_report(rows))
+              from fis_v19 import report as market_report
+              lines.extend(market_report(rows))
               return "\n".join(lines)+"\n"
 
           def publish_stats(markdown):
@@ -630,7 +632,11 @@ jobs:
                           report(f"Пропуснат ID {key} · {decision}")
                           continue
                       trial = shadow(rows,q["title"],[x["model"] for x in estimates],values)
-                      rows[key] = dict(historical_v17=ref,shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
+                      from fis_v19 import snapshot
+                      frozen = now()
+                      if frozen >= date(q["scheduled_close_time"]): raise ValueError("Closed")
+                      quote = snapshot(q,int(post["id"]),frozen,api,now)
+                      rows[key] = dict(market_v19=quote,historical_v17=ref,shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=frozen.isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
                           title=q["title"],pool=pool,version="7",sources=list(sources),
