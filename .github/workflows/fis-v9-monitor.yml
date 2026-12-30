@@ -13,23 +13,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
+      - env:
+          MC: ${{ secrets.METACULUS_TOKEN }}
+        run: |
           python3 - <<'PY'
-          import json, time, urllib.request, collections
           from fis_v10_analysis import engine
-          cat=engine()["category"]
-          root='https://www.metaculus.com/api/posts/'
-          def get(path):
-              return json.load(urllib.request.urlopen(root+path,timeout=15))
-          rows=get('?statuses=resolved&forecast_type=binary&limit=100&order_by=-actual_resolve_time')["results"]
-          count=0
-          for p in rows[:50]:
-              time.sleep(2.5)
-              q=get(str(p["id"])+'/')["question"]
-              if q["id"]!=p["question"]["id"] or q["type"]!="binary" or q["status"]!="resolved":continue
-              if q.get("resolution") in ("yes","no") and q.get("resolution_set_time") and q.get("title"):
-                  print("V16 row",json.dumps([p["id"],q["id"],q["resolution_set_time"],cat(q["title"]),q["resolution"]],ensure_ascii=False),flush=True)
-                  count+=1
-              if count>=40 or (not count and p==rows[2]):break
-          print("V16 confirmed",count)
+          from fis_v10 import NoRedirect
+          import os, json, urllib.request, collections
+          url='https://www.metaculus.com/api/posts/?statuses=resolved&forecast_type=binary&limit=100&order_by=-actual_resolve_time'
+          request=urllib.request.Request(url,headers={"Authorization":"Token "+os.environ["MC"]},method="GET")
+          with urllib.request.build_opener(NoRedirect).open(request,timeout=20) as response:
+              rows=json.load(response)["results"]
+          qs=[p["question"] for p in rows if p.get("question")]
+          print("V16 count",len(qs),"confirmed",sum(q.get("resolution") in ("yes","no") for q in qs),"yes",sum(q.get("resolution")=="yes" for q in qs))
           PY
