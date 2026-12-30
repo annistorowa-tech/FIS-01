@@ -1,27 +1,60 @@
-name: V16 dashboard validation
+name: FIS-01 V15 tournament rehearsal
 on:
-  push:
-    branches: [feature/fis-v16-baseline]
-    paths: ['.github/workflows/fis-v9-monitor.yml']
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Analysis mode for manual previews
+        options: [structured, economy, reviewed]
+        default: structured
+      preview:
+        type: boolean
+        default: false
+        description: Free rehearsal, up to 2 questions. Structured mode uses public practice if MiniBench is empty.
 permissions:
   contents: read
+concurrency: fis-v9-monitor
 jobs:
-  preview:
+  scan:
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[0-6].py'
-      - run: |
-          python3 - <<'PY'
-          import json, pathlib
-          from fis_v10_analysis import engine
-          from fis_v16 import evaluate
-          rows=json.loads(pathlib.Path("data/fis-v3.json").read_text())
-          estimates,pairs=evaluate(rows)
-          assert engine()["dashboard"](rows).strip()==pathlib.Path("data/performance.md").read_text().strip()
-          assert len(estimates)==1 and not pairs
-          print("V16 verified",len(rows),len(estimates),len(pairs))
-          PY
+      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
+      - run: python3 fis_v11.py
+  preview:
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[2345].py'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .fis-metrics/v13.json
+          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fis-v13-
+      - name: Limited free preview
+        run: |
+          case "$MODE" in
+            structured) python3 fis_v15.py ;;
+            economy) python3 fis_v14.py ;;
+            reviewed) python3 fis_v12.py ;;
+            *) exit 1 ;;
+          esac
+        env:
+          MODE: ${{ inputs.mode }}
+          AI: ${{ secrets.OPENROUTER_API_KEY }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('.fis-metrics/v13.json') != ''
+        with:
+          path: .fis-metrics/v13.json
+          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
