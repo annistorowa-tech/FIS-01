@@ -438,6 +438,8 @@ jobs:
                   sys.path.insert(0,env["GITHUB_WORKSPACE"])
               from fis_v16 import report as baseline_report
               lines.extend(baseline_report(rows))
+              from fis_v17 import comparison
+              lines.extend(comparison(rows))
               return "\n".join(lines)+"\n"
 
           def publish_stats(markdown):
@@ -584,7 +586,7 @@ jobs:
                           continue
                       seen.add(str(q["id"]))
                       candidates.append((due,post,q,pool))
-              filters = "?statuses=open&forecast_type=binary&include_description=true&limit=100"
+              filters = "?statuses=open&forecast_type=binary&include_description=true&limit=100&order_by=scheduled_resolve_time"
               feed_errors = 0
               try:
                   collect(mc_read(mc+"?tournaments=bot-testing-area&"+filters[1:]),"bot-testing-area")
@@ -592,18 +594,26 @@ jobs:
                   feed_errors += 1
                   print("Testing feed unavailable",type(e).__name__)
               # Only public GETs without credentials for supplemental practice.
-              if len(candidates)<count+2:
+              if count:
                   try:
                       collect(mc_read(mc+filters),"public-practice")
                   except (OSError,ValueError) as e:
                       feed_errors += 1
                       print("Public feed unavailable",type(e).__name__,getattr(e,"code",""))
               print("Eligible unique questions",len(candidates),flush=True)
-              for due,post,q,pool in sorted(candidates,key=lambda x:(x[3]!="bot-testing-area",x[0]))[:count+2]:
+              import sys
+              if env.get("GITHUB_WORKSPACE") and env["GITHUB_WORKSPACE"] not in sys.path:
+                  sys.path.insert(0,env["GITHUB_WORKSPACE"])
+              from fis_v17 import select as shortlist, describe, BUFFER
+              selected = shortlist(candidates,rows,now())
+              report(f"## V17 · До 14 дни · {len(selected)} различни събития")
+              for due,post,q,pool,ref in selected[:count]:
+                  report(f"- [ID {q['id']}](https://www.metaculus.com/questions/{int(post['id'])}/) · {due.date()} · "+describe(ref))
+              for due,post,q,pool,ref in selected[:count+2]:
                   if new>=count or calls>=call_limit or time.monotonic()>=stop_at: break
                   key = str(q["id"])
                   try:
-                      if key in rows or date(q["scheduled_close_time"])<=now(): continue
+                      if key in rows or date(q["scheduled_close_time"])<=now()+BUFFER: continue
                       print("Forecasting",key,flush=True)
                       estimates,sources = forecast(q)
                       if now()>=date(q["scheduled_close_time"]): raise ValueError("Closed")
@@ -618,7 +628,7 @@ jobs:
                           report(f"Пропуснат ID {key} · {decision}")
                           continue
                       trial = shadow(rows,q["title"],[x["model"] for x in estimates],values)
-                      rows[key] = dict(shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
+                      rows[key] = dict(historical_v17=ref,shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=now().isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
                           title=q["title"],pool=pool,version="7",sources=list(sources),
@@ -636,6 +646,7 @@ jobs:
                   report(f'## [ID {key}]({mc.replace("/api/posts/","/questions/")}{post["id"]}/) · ДА {p}% · НЕ {100-p}%')
                   report("    "+html.escape(" ".join(q["title"].split())))
                   report("Секция · "+pool)
+                  report(describe(ref))
                   report(f'Новини за последните 30 дни · {evidence["news"]} · Домейни · {evidence["domains"]}')
                   for warning in evidence["warnings"]: report("⚠ "+warning)
                   if len(values)==2: report("Без успешен преглед · средно от A и B")
@@ -646,7 +657,7 @@ jobs:
                   for sid,meta in evidence["index"].items():
                       report("    "+html.escape(" ".join((sid+" "+meta["kind"]+" "+meta["url"]).split())))
               report(f"Пропуснати заради източници · {rejected} · Технически грешки · {failures}")
-              report(f"Заявени {count} · Подходящи {len(candidates)} · Записани {new}")
+              report(f"Заявени {count} · Подходящи {len(selected)} · Записани {new}")
               if new<count:
                   print(f"::warning::Saved {new} of {count} requested forecasts")
           print("New forecasts",new,"AI requests",calls,flush=True)
