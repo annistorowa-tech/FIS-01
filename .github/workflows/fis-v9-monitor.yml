@@ -1,60 +1,25 @@
-name: FIS-01 V15 tournament rehearsal
+name: Public pilot check
 on:
-  schedule:
-    - cron: '11,41 * * * *'
-  workflow_dispatch:
-    inputs:
-      mode:
-        type: choice
-        description: Analysis mode for manual previews
-        options: [structured, economy, reviewed]
-        default: structured
-      preview:
-        type: boolean
-        default: false
-        description: Free rehearsal, up to 2 questions. Structured mode uses public practice if MiniBench is empty.
-permissions:
-  contents: read
-concurrency: fis-v9-monitor
+  push:
+    branches: [feature/fis-v21-pilot]
+    paths: ['.github/workflows/fis-v9-monitor.yml']
+permissions: {}
 jobs:
-  scan:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
+  public:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
-      - run: python3 fis_v11.py
-  preview:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
-    runs-on: ubuntu-latest
-    timeout-minutes: 13
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[2345].py'
-      - uses: actions/cache/restore@v4
-        with:
-          path: .fis-metrics/v13.json
-          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            fis-v13-
-      - name: Limited free preview
+      - shell: python
         run: |
-          case "$MODE" in
-            structured) python3 fis_v15.py ;;
-            economy) python3 fis_v14.py ;;
-            reviewed) python3 fis_v12.py ;;
-            *) exit 1 ;;
-          esac
-        env:
-          MODE: ${{ inputs.mode }}
-          AI: ${{ secrets.OPENROUTER_API_KEY }}
-      - uses: actions/cache/save@v4
-        if: always() && hashFiles('.fis-metrics/v13.json') != ''
-        with:
-          path: .fis-metrics/v13.json
-          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
+          import json,urllib.request as u
+          def get(url):
+              return json.load(u.urlopen(u.Request(url,headers={"User-Agent":"FIS-01 public data check"}),timeout=10))
+          for slug in ["bitcoin-above-on-december-31","bitcoin-above-on-december-31-2026","bitcoin-above-on-december-30-2026"]:
+              try:
+                  e=get("https://gamma-api.polymarket.com/events/slug/"+slug)
+                  m=e["markets"][0]
+                  print("V21",slug,m["question"],m["endDate"],repr(m["description"])[:1200],m["groupItemTitle"],m.get("feesEnabled"),m.get("feeSchedule"))
+              except Exception as ex: print("V21",ex)
+          for host in ["data-api.binance.vision","api.binance.com"]:
+              try: print("V21",host,get("https://"+host+"/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=1"))
+              except Exception as ex: print("V21",ex)
