@@ -1,6 +1,10 @@
 """One-call rehearsal with structured source selection and isolated practice stats."""
 import json
 import os
+import time
+from email.utils import parsedate_to_datetime
+from urllib.error import HTTPError
+from collections import Counter
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 
@@ -72,6 +76,15 @@ def decode(post, reply, sources, v):
     return validate(post,packet,sources,v)
 
 
+def pause_until(error, now):
+    raw = str((error.headers or {}).get("Retry-After","")).strip()
+    try:
+        until = now + int(raw) if raw.isdigit() else parsedate_to_datetime(raw).timestamp()
+    except (ValueError,TypeError,OverflowError,AttributeError):
+        until = now + 1800
+    return max(now + 60, until)
+
+
 def structured(post,v,guard):
     tracker = v["reliability"]
     ctx = research_context(post,v,guard)
@@ -98,7 +111,12 @@ def structured(post,v,guard):
     if "structured_outputs" in tracker.pool[model]["supported_parameters"]:
         body["response_format"]=dict(type="json_schema",json_schema=dict(name="forecast",strict=True,schema=fmt))
     v["calls"]+=1
-    reply=v["api"](v["router"],body)
+    try:
+        reply=v["api"](v["router"],body)
+    except HTTPError as error:
+        if error.code == 429:
+            tracker.data["v15_retry_after"] = pause_until(error,time.time())
+        raise
     result=decode(post,reply,sources,v)
     guard()
     tracker.success(model)
@@ -106,6 +124,8 @@ def structured(post,v,guard):
 
 
 def run(tracker, tournament=read, fallback=practice):
+    if tracker.data.get("v15_retry_after",0)>time.time():
+        return "cooldown", Counter(calls=0, deferred=1), {}
     first = tournament("minibench",0)
     if not isinstance(first,list):
         raise ValueError("Invalid tournament feed")
