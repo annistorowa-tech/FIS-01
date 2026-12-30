@@ -1,60 +1,23 @@
-name: FIS-01 V15 tournament rehearsal
+name: V16 validation
 on:
-  schedule:
-    - cron: '11,41 * * * *'
-  workflow_dispatch:
-    inputs:
-      mode:
-        type: choice
-        description: Analysis mode for manual previews
-        options: [structured, economy, reviewed]
-        default: structured
-      preview:
-        type: boolean
-        default: false
-        description: Free rehearsal, up to 2 questions. Structured mode uses public practice if MiniBench is empty.
+  push:
+    branches: [feature/fis-v16-baseline]
+    paths: ['.github/workflows/fis-v9-monitor.yml']
 permissions:
   contents: read
-concurrency: fis-v9-monitor
 jobs:
-  scan:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
-      - run: python3 fis_v11.py
   preview:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
     runs-on: ubuntu-latest
-    timeout-minutes: 13
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[2345].py'
-      - uses: actions/cache/restore@v4
-        with:
-          path: .fis-metrics/v13.json
-          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            fis-v13-
-      - name: Limited free preview
+      - shell: python
         run: |
-          case "$MODE" in
-            structured) python3 fis_v15.py ;;
-            economy) python3 fis_v14.py ;;
-            reviewed) python3 fis_v12.py ;;
-            *) exit 1 ;;
-          esac
-        env:
-          MODE: ${{ inputs.mode }}
-          AI: ${{ secrets.OPENROUTER_API_KEY }}
-      - uses: actions/cache/save@v4
-        if: always() && hashFiles('.fis-metrics/v13.json') != ''
-        with:
-          path: .fis-metrics/v13.json
-          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
+          import json, urllib.request, collections
+          url='https://www.metaculus.com/api/posts/?statuses=resolved&forecast_type=binary&limit=100&order_by=-actual_resolve_time'
+          data=json.load(urllib.request.urlopen(url,timeout=25))["results"]
+          qs=[p["question"] for p in data if p.get("question")]
+          print("V16",len(data),len(qs),collections.Counter(q.get("resolution") for q in qs))
+          print("V16",[(k,str(qs[0][k])[:28]) for k in qs[0] if "time" in k or k in ("type","id","status")])
