@@ -74,3 +74,12 @@
 [1964](https://www.presidency.ucsb.edu/statistics/elections/1964) · [1968](https://www.presidency.ucsb.edu/statistics/elections/1968) · [1972](https://www.presidency.ucsb.edu/statistics/elections/1972) · [1976](https://www.presidency.ucsb.edu/statistics/elections/1976) · [1980](https://www.presidency.ucsb.edu/statistics/elections/1980) · [1984](https://www.presidency.ucsb.edu/statistics/elections/1984) · [1988](https://www.presidency.ucsb.edu/statistics/elections/1988) · [1992](https://www.presidency.ucsb.edu/statistics/elections/1992) · [1996](https://www.presidency.ucsb.edu/statistics/elections/1996) · [2000](https://www.presidency.ucsb.edu/statistics/elections/2000) · [2004](https://www.presidency.ucsb.edu/statistics/elections/2004) · [2008](https://www.presidency.ucsb.edu/statistics/elections/2008) · [2012](https://www.presidency.ucsb.edu/statistics/elections/2012) · [2016](https://www.presidency.ucsb.edu/statistics/elections/2016) · [2020](https://www.presidency.ucsb.edu/statistics/elections/2020) · [2024](https://www.presidency.ucsb.edu/statistics/elections/2024)
 
 Все още няма общ въпрос с потвърден резултат за сравнение по Brier.
+
+## V18 · Увереност и точност
+
+Оценени прогнози с избрана посока · 0. Без посока (50%) · 0. Изключени заради данните или срока · 0.
+Включваме само потвърдени от API резултати за прогнози преди затварянето.
+
+### Проверка за повтарящо се отклонение
+
+Остават 20 оценими прогнози до първата проверка. Малка извадка не позволява извод за трайна грешка.
