@@ -16,9 +16,20 @@ jobs:
       - run: |
           python3 - <<'PY'
           import json, urllib.request
-          import csv,io
-          url='https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500'
-          with urllib.request.urlopen(url,timeout=25) as f:
-              rows=list(csv.reader(io.StringIO(f.read().decode())))
-          print("V17 history",rows[0],len(rows),rows[-1][0])
+          url='https://www.metaculus.com/api/posts/?statuses=open&forecast_type=binary&include_description=true&limit=100&order_by=scheduled_resolve_time'
+          rows=json.load(urllib.request.urlopen(url,timeout=20))["results"]
+          from fis_v17 import select,describe,datetime, family
+          from datetime import timezone
+          import pathlib
+          ledger=json.loads(pathlib.Path("data/fis-v3.json").read_text())
+          candidates=[]
+          for post in rows:
+              q=post.get("question") or {}
+              if q.get("type")=="binary" and q.get("status")=="open" and q.get("scheduled_resolve_time"):
+                  candidates.append((datetime.fromisoformat(q["scheduled_resolve_time"]),post,q,"public-practice"))
+          selected=select(candidates,ledger,datetime.now(timezone.utc))
+          print("V17",len(rows),len(selected))
+          for due,post,q,pool,ref in selected[:3]:
+              print("V17",post["id"],q["id"],due,describe(ref))
+          assert len(set(family(item[2]) for item in selected))==len(selected)
           PY
