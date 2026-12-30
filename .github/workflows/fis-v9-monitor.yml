@@ -18,7 +18,9 @@ jobs:
           import json, urllib.request
           url='https://www.metaculus.com/api/posts/?statuses=open&forecast_type=binary&include_description=true&limit=100&order_by=scheduled_resolve_time'
           rows=json.load(urllib.request.urlopen(url,timeout=20))["results"]
-          for post in rows[:40]:
+          import re
+          for post in rows:
               q=post.get("question") or {}
-              print("V17",post["id"],q.get("scheduled_resolve_time"),bool(q.get("resolution_criteria")),json.dumps(q.get("title","")[:115]))
+              if re.search(r'Supreme Court|[0-9]%|temperature|price|rainfall|maximum|earthquake|index|points|exchange rate|GDP|snow|S&P|record high|hurricane|inflation',q.get("title",""),re.I):
+                  print("V17",post["id"],q["id"],q.get("scheduled_close_time"),json.dumps(q["title"]),json.dumps(q["resolution_criteria"])[:420])
           PY
