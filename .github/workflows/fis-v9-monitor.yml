@@ -1,4 +1,4 @@
-name: V16 validation
+name: V16 dashboard validation
 on:
   push:
     branches: [feature/fis-v16-baseline]
