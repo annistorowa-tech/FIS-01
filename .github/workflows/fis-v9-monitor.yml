@@ -16,11 +16,9 @@ jobs:
       - run: |
           python3 - <<'PY'
           import json, urllib.request
-          url='https://www.metaculus.com/api/posts/?statuses=open&forecast_type=binary&include_description=true&limit=100&order_by=scheduled_resolve_time'
-          rows=json.load(urllib.request.urlopen(url,timeout=20))["results"]
-          import re
-          for post in rows:
-              q=post.get("question") or {}
-              if re.search(r'Supreme Court|[0-9]%|temperature|price|rainfall|maximum|earthquake|index|points|exchange rate|GDP|snow|S&P|record high|hurricane|inflation',q.get("title",""),re.I):
-                  print("V17",post["id"],q["id"],q.get("scheduled_close_time"),json.dumps(q["title"]),json.dumps(q["resolution_criteria"])[:420])
+          import csv,io
+          url='https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500'
+          with urllib.request.urlopen(url,timeout=25) as f:
+              rows=list(csv.reader(io.StringIO(f.read().decode())))
+          print("V17 history",rows[0],len(rows),rows[-1][0])
           PY
