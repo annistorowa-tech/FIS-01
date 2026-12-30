@@ -63,9 +63,9 @@ jobs:
                       if book["asset_id"] != token or book["market"] != m["conditionId"]:
                           return {"skip": "identity"}
                       stamp = datetime.fromtimestamp(int(book["timestamp"])/1000,timezone.utc)
-                      bid = max(float(x["price"]) for x in book["bids"] if float(x["size"])>0)
-                      ask = min(float(x["price"]) for x in book["asks"] if float(x["size"])>0)
-                      if not 0 < bid <= ask < 1:
+                      bid = max((float(x["price"]) for x in book["bids"] if float(x["size"])>0), default=0)
+                      ask = min((float(x["price"]) for x in book["asks"] if float(x["size"])>0), default=1)
+                      if not 0 <= bid <= ask <= 1:
                           return {"skip": "spread"}
                       legs.append(dict(id=mid,bid=bid,ask=ask,stamp=stamp.isoformat()))
                   end = clock()
@@ -77,6 +77,8 @@ jobs:
                   low, high = (sum(x[k] for x in legs) for k in ("bid","ask"))
                   if high > 1 or high-low > .05+1e-10:
                       return {"skip": "spread"}
+                  if any(x["bid"] == 0 or x["ask"] == 1 for x in legs):
+                      return dict(legs=legs,received=end.isoformat(),kind="one-sided",low=low,high=high)
                   return dict(legs=legs,received=end.isoformat(),probability=(low+high)/2,
                               kind="context" if key==40831 else "conditional")
               except Exception as exc:
@@ -99,6 +101,10 @@ jobs:
                   if "skip" in ref:
                       skipped += 1
                       continue
+                  if ref["kind"] == "one-sided":
+                      lines.append(f"- [ID {key}](https://www.metaculus.com/questions/{row['post']}/) · AI {row['p']}% · едностранни оферти · диапазон {ref['low']:.2%}–{ref['high']:.2%} · само контекст · {ref['received']}")
+                      skipped += 1
+                      continue
                   p, market = row["p"]/100, ref["probability"]
                   matched += 1
                   context = ref["kind"] == "context"
@@ -107,7 +113,7 @@ jobs:
                   if key == "44184" and ref["kind"] == "conditional" and row.get("via")=="API" and row.get("y") in ("yes","no"):
                       y = int(row["y"]=="yes")
                       scores.append(((p-y)**2,(market-y)**2))
-              lines.extend(["", f"С котировка · {matched}. Пропуснати при проверката · {skipped}. Условно оценени · {len(scores)}."])
+              lines.extend(["", f"С двустранна котировка · {matched}. Пропуснати при проверката · {skipped}. Условно оценени · {len(scores)}."])
               if scores:
                   ai, other = zip(*scores)
                   lines.append(f"Условен Brier · AI {mean(ai):.4f} · пазар {mean(other):.4f}. Единичен случай не доказва предимство.")
