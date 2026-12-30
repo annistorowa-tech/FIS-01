@@ -81,12 +81,29 @@ jobs:
                       yield score,name,slug,mid,end
           
           
+          def conflict(a,b):
+              # Reject incompatible durations, outer years and conditional agreements.
+              a,b = a.lower(), b.lower()
+              def days(rule):
+                  return set(re.findall(r"\b(\d+)\s+(?:(?:calendar|consecutive) )?days?\b",rule))
+              if days(a) != days(b):
+                  return "различни изисквания за продължителност"
+              def deadlines(rule):
+                  return set(re.findall(r"before (?:january 1,? )?(20[0-9]{2})",rule))
+              if deadlines(a) and deadlines(b) and max(deadlines(a)) != max(deadlines(b)):
+                  return "различни крайни години"
+              if ("conditional" in a) != ("conditional" in b):
+                  return "различни условия за споразумение"
+              return ""
+          
+          
           def safe(title):
               return re.sub(r"[^\w .,%?'-]", " ", title)[:155]
           
           
           def discover(feed,now,read,pages=8):
               markets = {}
+              rules = {}
               fetched = 0
               failed = False
               for page in range(pages):
@@ -104,12 +121,13 @@ jobs:
                           entry = market(item,now)
                           if entry:
                               markets[entry[4]]=entry
+                              rules[entry[4]]=item["description"]
                       except (TypeError,AttributeError,KeyError,ValueError,IndexError):
                           continue
                   fetched += len(batch)
                   if len(batch)<100:
                       break
-              pairs = []
+              pairs, rejected = [], {}
               checked = set()
               for post in feed["results"]:
                   try:
@@ -122,6 +140,10 @@ jobs:
                           continue
                       checked.add(q["id"])
                       for score,name,slug,mid,end in rank(title,due,markets.values()):
+                          reason = conflict(q.get("resolution_criteria") or post["resolution_criteria"],rules[mid])
+                          if reason:
+                              rejected[post["id"],mid] = reason
+                              continue
                           pairs.append((score,post["id"],title,name,slug,mid,end,due))
                   except (KeyError,ValueError,TypeError,AttributeError):
                       continue
@@ -135,19 +157,9 @@ jobs:
               status = "Заявка прекъсна. Частични данни." if failed else "Ограничена извадка."
               return ["","## V20 · Нови кандидати за сравнение","",
                       f"{now.date()} UTC · {len(checked)} въпроса · {len(markets)} уникални допустими пазара от {fetched} записа · {len(chosen)} кандидата. {status}",
-                      "Датите са планираното решение в Metaculus и краят на пазара в Polymarket. Сходни заглавия и близки дати не гарантират еднакви правила. До 10 предложения, без участие в оценките.", "", *chosen[:10]]
+                      "Датите са планираното решение в Metaculus и краят на пазара в Polymarket. Сходни заглавия и близки дати не гарантират еднакви правила. До 10 предложения, без участие в оценките.", "", *chosen[:10],
+                      f"Отсяти по правила · {len(rejected)}",
+                      *[f"- [Metaculus {pid}](https://www.metaculus.com/questions/{pid}/) ↔ [Пазар {mid}](https://polymarket.com/event/{markets[mid][3]}) · {reason}" for (pid,mid),reason in list(rejected.items())[:10]]]
           
           from datetime import timezone
-          cache={}
-          def inspect_page(url):
-              batch=get(url)
-              for m in batch:
-                  if str(m["id"]) in ("665218","2264328","1301552"):
-                      cache[m["id"]]=m["description"]
-              return batch
-          for line in discover(feed,datetime.now(timezone.utc),inspect_page): print("V20",line)
-          for p in feed["results"]:
-              if p["id"] in (41087,41138,45419):
-                  q=p["question"]
-                  print("RULE",p["id"],repr((q.get("resolution_criteria") or p.get("resolution_criteria"))[:850]))
-          for k,v in cache.items(): print("RULE",k,repr(v[:850]))
+          for line in discover(feed,datetime.now(timezone.utc),get): print("V20",line)
