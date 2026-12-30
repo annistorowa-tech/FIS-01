@@ -567,6 +567,7 @@ jobs:
               report(f"Автоматично изпълнение · {day} · остават {count} от 2 дневни прогнози")
               publish_stats(dashboard(rows))
           if count not in range(4): raise SystemExit("Invalid batch size")
+          public_feed = None
           new = 0
           if count:
               rejected = 0
@@ -600,7 +601,8 @@ jobs:
               # Only public GETs without credentials for supplemental practice.
               if count:
                   try:
-                      collect(mc_read(mc+filters),"public-practice")
+                      public_feed = mc_read(mc+filters)
+                      collect(public_feed,"public-practice")
                   except (OSError,ValueError) as e:
                       feed_errors += 1
                       print("Public feed unavailable",type(e).__name__,getattr(e,"code",""))
@@ -677,6 +679,17 @@ jobs:
           scores = [score(p,y) for p,y,_ in performance(rows)[0]["Общо"]]
           report(f"Нови {new} · AI заявки {calls}")
           markdown = dashboard(rows)
+          if public_feed is not None:
+              try:
+                  from fis_v20 import discover
+                  def public_markets(url):
+                      if time.monotonic() >= stop_at+45:
+                          raise TimeoutError()
+                      return api(url)
+                  markdown += "\n".join(discover(public_feed,now(),public_markets))+"\n"
+              except Exception as exc:
+                  print("Market discovery skipped",type(exc).__name__)
+                  markdown += "\nV20 · Търсенето не завърши.\n"
           report(markdown)
           publish_stats(markdown)
           print("Official outcomes",len(scores),"Performance report verified")
