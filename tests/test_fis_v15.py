@@ -4,7 +4,7 @@ import json
 from urllib.error import HTTPError
 
 from fis_v15 import decode
-from fis_v15 import run,structured,schema
+from fis_v15 import run,pause_until,structured
 from fis_v12 import StopPreview
 from fis_v10_analysis import engine
 from test_fis_v12 import post
@@ -19,6 +19,17 @@ class Checks(unittest.TestCase):
 
     def decode(self,q):
         return decode(q,dict(choices=[dict(message=dict(content=json.dumps(self.obj)))]),self.sources,self.v)
+
+    def test_one_call(self):
+        tracker=Mock(pool={"example:free":{"supported_parameters":["structured_outputs"]}},data={})
+        tracker.choose.return_value="example:free"
+        self.v.update(reliability=tracker,api=Mock(return_value={"choices":[{"message":{"content":json.dumps(self.obj)}}]}))
+        with patch("fis_v15.research_context",return_value={"sources":self.sources}):
+            packet=structured(post(1),self.v,lambda:None)
+        self.assertTrue(packet["comment"]["is_private"])
+        self.assertEqual(self.v["calls"],1)
+        self.assertEqual(self.v["api"].call_args.args[1]["response_format"]["type"],"json_schema")
+        tracker.success.assert_called_once()
 
     def test_formats(self):
         self.assertEqual(self.decode(post(1))["prediction"]["probability_yes"],.25)
@@ -51,6 +62,14 @@ class Checks(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             self.v["mc_read"](self.v["mc"])
         self.assertEqual(self.v["api"].call_count,1)
+
+    def test_cooldown(self):
+        self.assertEqual(pause_until(Mock(headers={"Retry-After":"120"}),100),220)
+        self.assertEqual(pause_until(Mock(headers={}),100),1900)
+        feed=Mock(side_effect=AssertionError)
+        mode,stats,_=run(Mock(data={"v15_retry_after":1e11}),feed,feed)
+        self.assertEqual((mode,stats["calls"]),("cooldown",0))
+        feed.assert_not_called()
 
     def test_future(self):
         self.v["daily"]=True
