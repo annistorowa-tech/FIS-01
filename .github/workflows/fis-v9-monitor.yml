@@ -16,7 +16,8 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_fis_v1[2345].py'
       - shell: python
         run: |
-          import json, os
+          import json, os, sys
+          sys.path.insert(0,os.getcwd())
           from fis_v10_analysis import engine
           v=engine()
           v["daily"]=True
