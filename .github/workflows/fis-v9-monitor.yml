@@ -1,60 +1,23 @@
-name: FIS-01 V15 tournament rehearsal
+name: Public discovery check
 on:
-  schedule:
-    - cron: '11,41 * * * *'
-  workflow_dispatch:
-    inputs:
-      mode:
-        type: choice
-        description: Analysis mode for manual previews
-        options: [structured, economy, reviewed]
-        default: structured
-      preview:
-        type: boolean
-        default: false
-        description: Free rehearsal, up to 2 questions. Structured mode uses public practice if MiniBench is empty.
-permissions:
-  contents: read
-concurrency: fis-v9-monitor
+  push:
+    branches: [feature/fis-v20-discovery]
+    paths: ['.github/workflows/fis-v9-monitor.yml']
+permissions: {}
 jobs:
-  scan:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
+  public:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
-      - run: python3 fis_v11.py
-  preview:
-    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
-    runs-on: ubuntu-latest
-    timeout-minutes: 13
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p 'test_fis_v1[2345].py'
-      - uses: actions/cache/restore@v4
-        with:
-          path: .fis-metrics/v13.json
-          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            fis-v13-
-      - name: Limited free preview
+      - shell: python
         run: |
-          case "$MODE" in
-            structured) python3 fis_v15.py ;;
-            economy) python3 fis_v14.py ;;
-            reviewed) python3 fis_v12.py ;;
-            *) exit 1 ;;
-          esac
-        env:
-          MODE: ${{ inputs.mode }}
-          AI: ${{ secrets.OPENROUTER_API_KEY }}
-      - uses: actions/cache/save@v4
-        if: always() && hashFiles('.fis-metrics/v13.json') != ''
-        with:
-          path: .fis-metrics/v13.json
-          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
+          import json,urllib.request as u
+          def get(url):
+              return json.load(u.urlopen(u.Request(url,headers={"User-Agent":"FIS-01 public data check"}),timeout=10))
+          feed=get("https://www.metaculus.com/api/posts/?statuses=open&forecast_type=binary&include_description=true&limit=100&order_by=scheduled_resolve_time")
+          for p in feed["results"]:
+              q=p.get("question") or {}
+              print("V20",p["id"],q.get("title") or p.get("title"))
+          for offset in (0,500):
+              data=get("https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=500&end_date_min=2026-12-30&end_date_max=2027-01-15&order=volumeNum&ascending=false&offset="+str(offset))
+              print("V20",len(data),[(m["question"],m["endDate"]) for m in data[:4]])
