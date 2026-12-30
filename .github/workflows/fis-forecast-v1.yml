@@ -50,6 +50,9 @@ jobs:
           read_url = gh+"?"+urlencode({"ref":branch})
           stats_url = gh.rsplit("/",1)[0]+"/performance.md"
           stats_read = stats_url+"?"+urlencode({"ref":branch})
+          pilot_url = gh.rsplit("/",1)[0]+"/fis-v21.json"
+          pilot_read = pilot_url+"?"+urlencode({"ref":branch})
+          pilot_lines = []
           router = "https://openrouter.ai/api/v1/chat/completions"
           def deadline(signum, frame):
               raise TimeoutError("Request deadline exceeded")
@@ -59,7 +62,7 @@ jobs:
               method = "GET"
               if url.startswith(mc) and not url.startswith(mc+"?statuses="):
                   headers["Authorization"] = "Token "+env["MC"]
-              elif url in (gh,read_url,stats_url,stats_read):
+              elif url in (gh,read_url,stats_url,stats_read,pilot_url,pilot_read):
                   headers["Authorization"] = "Bearer "+env["GH"]
                   if body: method = "PUT"
               elif url == router:
@@ -444,6 +447,7 @@ jobs:
               lines.extend(accuracy_report(rows))
               from fis_v19 import report as market_report
               lines.extend(market_report(rows))
+              lines.extend(pilot_lines)
               return "\n".join(lines)+"\n"
 
           def publish_stats(markdown):
@@ -523,6 +527,34 @@ jobs:
           if not isinstance(rows,dict):
               raise SystemExit("Unexpected ledger structure")
           before = json.dumps(rows,sort_keys=True)
+
+          try:
+              import sys
+              if env.get("GITHUB_WORKSPACE"):
+                  sys.path.insert(0,env["GITHUB_WORKSPACE"])
+              import fis_v21
+              def pilot_data():
+                  f = api(pilot_read)
+                  return f["sha"],json.loads(base64.b64decode(f["content"]))
+              pilot_sha,pilot = pilot_data()
+              initial = json.dumps(pilot,sort_keys=True)
+              pilot_deadline = time.monotonic()+120
+              def public_read(url):
+                  if time.monotonic() >= pilot_deadline: raise TimeoutError("pilot deadline")
+                  if not url.startswith((fis_v21.GAMMA,fis_v21.BOOK,fis_v21.BARS,"https://clob.polymarket.com/markets/")):
+                      raise ValueError("pilot URL")
+                  return api(url)
+              note = fis_v21.run(pilot,public_read,now,daily)
+              if json.dumps(pilot,sort_keys=True)!=initial:
+                  api(pilot_url,dict(message="Save paper pilot observations",branch=branch,sha=pilot_sha,
+                      content=base64.b64encode(json.dumps(pilot,indent=2).encode()).decode()))
+                  if pilot_data()[1]!=pilot:
+                      raise ValueError("pilot verification")
+              pilot_lines = fis_v21.report(pilot,now(),note)
+          except Exception as error:
+              print("::warning::V21 unavailable",type(error).__name__)
+              pilot_lines = ["","V21 · Дневникът не беше потвърден."]
+
 
           def checkpoint():
               global sha,before
