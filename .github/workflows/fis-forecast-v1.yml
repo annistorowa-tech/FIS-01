@@ -440,6 +440,8 @@ jobs:
               lines.extend(baseline_report(rows))
               from fis_v17 import comparison
               lines.extend(comparison(rows))
+              from fis_v18 import report as accuracy_report
+              lines.extend(accuracy_report(rows))
               return "\n".join(lines)+"\n"
 
           def publish_stats(markdown):
