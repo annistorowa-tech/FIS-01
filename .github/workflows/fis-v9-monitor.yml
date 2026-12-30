@@ -42,7 +42,7 @@ jobs:
               title = title.lower().replace("’s","").replace("'s","")
               for pattern, replacement in ALIASES.items():
                   title = re.sub(pattern,replacement,title)
-              return set(re.findall("[a-z]{2,}",title)) - STOP
+              return set(re.findall("[a-z]{2,}",title)) - (STOP - {"or"})
           
           
           def numbers(title):
@@ -74,7 +74,7 @@ jobs:
                   common = left & right
                   if len(common)<2 or not (common - {"us","uk","eu","attack","invade","war","president","trump","election","win","price"}):
                       continue
-                  if (left ^ right) & {"not","no","never","above","below","over","under","remain","leave","without"}:
+                  if (left ^ right) & {"not","no","never","above","below","over","under","remain","leave","without","non","or","file","filing","test","blockade","attack","invade"}:
                       continue
                   score = 2*len(common)/(len(left)+len(right))
                   if score >= .57:
@@ -138,4 +138,16 @@ jobs:
                       "Датите са планираното решение в Metaculus и краят на пазара в Polymarket. Сходни заглавия и близки дати не гарантират еднакви правила. До 10 предложения, без участие в оценките.", "", *chosen[:10]]
           
           from datetime import timezone
-          for line in discover(feed,datetime.now(timezone.utc),get): print("V20",line)
+          cache={}
+          def inspect_page(url):
+              batch=get(url)
+              for m in batch:
+                  if str(m["id"]) in ("665218","2264328","1301552"):
+                      cache[m["id"]]=m["description"]
+              return batch
+          for line in discover(feed,datetime.now(timezone.utc),inspect_page): print("V20",line)
+          for p in feed["results"]:
+              if p["id"] in (41087,41138,45419):
+                  q=p["question"]
+                  print("RULE",p["id"],repr((q.get("resolution_criteria") or p.get("resolution_criteria"))[:850]))
+          for k,v in cache.items(): print("RULE",k,repr(v[:850]))
