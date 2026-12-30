@@ -77,6 +77,39 @@ jobs:
                   signal.alarm(0)
                   signal.signal(signal.SIGALRM,previous)
 
+          mc_resume = 0.0
+          def mc_read(url):
+              global mc_resume
+              if not url.startswith(mc):
+                  raise ValueError("Unexpected endpoint")
+              for attempt in range(2):
+                  pause = mc_resume - time.monotonic()
+                  if pause > 120 or time.monotonic()+max(0,pause)>=stop_at:
+                      raise TimeoutError("Metaculus cooldown")
+                  if pause > 0:
+                      time.sleep(pause)
+                  mc_resume = time.monotonic()+2
+                  try:
+                      return api(url)
+                  except HTTPError as error:
+                      if error.code!=429: raise
+                      raw = (error.headers or {}).get("Retry-After","60")
+                      try:
+                          delay = int(raw) if raw.isdigit() else (parsedate_to_datetime(raw)-now()).total_seconds()
+                      except (TypeError,ValueError,OverflowError):
+                          delay = 60
+                      mc_resume = time.monotonic()+max(10,delay)
+                      if attempt or delay>120:
+                          mc_resume = float("inf")
+                          raise
+
+          def due_for_check(row):
+              if not daily: return True
+              try:
+                  return date(row["close"])<=now()
+              except (ValueError,TypeError,KeyError,AttributeError):
+                  return True
+
           def report(line):
               with open(env["GITHUB_STEP_SUMMARY"],"a") as f:
                   print(line+"\n",file=f)
@@ -496,7 +529,8 @@ jobs:
           for key,row in rows.items():
               if row.get("via")=="API" and row.get("y"): continue
               try:
-                  q = api(mc+str(int(row["post"]))+"/")["question"]
+                  if not due_for_check(row): continue
+                  q = mc_read(mc+str(int(row["post"]))+"/")["question"]
                   if str(q["id"])!=key: raise ValueError()
                   print("Question",key,"status",q["status"],flush=True)
                   y = str(q.get("resolution")).lower()
@@ -545,14 +579,14 @@ jobs:
               filters = "?statuses=open&forecast_type=binary&include_description=true&limit=100"
               feed_errors = 0
               try:
-                  collect(api(mc+"?tournaments=bot-testing-area&"+filters[1:]),"bot-testing-area")
+                  collect(mc_read(mc+"?tournaments=bot-testing-area&"+filters[1:]),"bot-testing-area")
               except (OSError,ValueError,KeyError,TypeError) as e:
                   feed_errors += 1
                   print("Testing feed unavailable",type(e).__name__)
               # Only public GETs without credentials for supplemental practice.
               if len(candidates)<count+2:
                   try:
-                      collect(api(mc+filters),"public-practice")
+                      collect(mc_read(mc+filters),"public-practice")
                   except (OSError,ValueError) as e:
                       feed_errors += 1
                       print("Public feed unavailable",type(e).__name__,getattr(e,"code",""))
