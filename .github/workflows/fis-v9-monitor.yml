@@ -1,12 +1,34 @@
-name: V15 rehearsal
+name: FIS-01 V15 tournament rehearsal
 on:
-  push:
-    branches: [feature/fis-v15-validation]
-    paths: ['.github/workflows/fis-v9-monitor.yml']
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Analysis mode for manual previews
+        options: [structured, economy, reviewed]
+        default: structured
+      preview:
+        type: boolean
+        default: false
+        description: Free rehearsal, up to 2 questions. Structured mode uses public practice if MiniBench is empty.
 permissions:
   contents: read
+concurrency: fis-v9-monitor
 jobs:
+  scan:
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_fis_v11.py
+      - run: python3 fis_v11.py
   preview:
+    if: github.repository == 'annistorowa-tech/FIS-01' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.preview
     runs-on: ubuntu-latest
     timeout-minutes: 13
     steps:
@@ -14,28 +36,25 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p 'test_fis_v1[2345].py'
-      - shell: python
+      - uses: actions/cache/restore@v4
+        with:
+          path: .fis-metrics/v13.json
+          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fis-v13-
+      - name: Limited free preview
         run: |
-          import json, os, sys
-          sys.path.insert(0,os.getcwd())
-          from fis_v10_analysis import engine
-          v=engine()
-          v["daily"]=True
-          v["mc"]="https://www.metaculus.com/api/posts/"
-          rows=json.load(open("data/fis-v3.json"))
-          due=[row for row in rows.values() if v["due_for_check"](row) and not row.get("via")]
-          print("V15 total",len(rows),"due",len(due))
-          from urllib.request import Request, urlopen
-          def public(url):
-              with urlopen(Request(url,method="GET"),timeout=15) as result:
-                  return json.load(result)
-          v["api"]=public
-          resolved=0
-          for row in due:
-              q=v["mc_read"](v["mc"]+str(int(row["post"]))+"/")["question"]
-              if q["status"]=="resolved" and q.get("resolution") in ("yes","no"):
-                  resolved+=1
-          print("V15 confirmed",resolved)
-          for prefix in ("?tournaments=bot-testing-area&","?"):
-              feed=v["mc_read"](v["mc"]+prefix+"statuses=open&forecast_type=binary&include_description=true&limit=100")
-              print("V15 public feed",len(feed["results"]))
+          case "$MODE" in
+            structured) python3 fis_v15.py ;;
+            economy) python3 fis_v14.py ;;
+            reviewed) python3 fis_v12.py ;;
+            *) exit 1 ;;
+          esac
+        env:
+          MODE: ${{ inputs.mode }}
+          AI: ${{ secrets.OPENROUTER_API_KEY }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('.fis-metrics/v13.json') != ''
+        with:
+          path: .fis-metrics/v13.json
+          key: fis-v13-${{ github.run_id }}-${{ github.run_attempt }}
