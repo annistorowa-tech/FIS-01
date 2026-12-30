@@ -75,3 +75,8 @@ class Discovery(unittest.TestCase):
             result=self.scan()
             self.assertIn("Отсяти по правила · 1",result)
             self.assertNotIn("ID 23",result)
+
+    def test_opposing_actions(self):
+        self.q["title"]="Israel and Saudi Arabia normalize diplomatic relations"
+        self.m["question"]="UAE Saudi Arabia sever diplomatic relations"
+        self.assertNotIn("ID 23",self.scan())
