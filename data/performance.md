@@ -49,3 +49,28 @@
 Основната прогноза остава медианата. След 30 официални резултата за същата двойка A/B се записва отделна оценка. При поне 20 резултата по темата се използва тематичната извадка. Няма автоматично превключване.
 
 Паралелни прогнози · 0 · с потвърден резултат · 0
+
+## V16 · Историческа база за сравнение
+
+Покритие 1 от 8 архивирани въпроса. Без подходяща история не задаваме процент.
+
+### САЩ · Президентски избори през 2028 г.
+
+Ще спечели ли поне един щат кандидат извън двете основни партийни номинации?
+
+| Метод | Вероятност за „да“ |
+|---|---:|
+| [Архивирана AI оценка](https://www.metaculus.com/questions/47236/) | 5% |
+| Наблюдавана честота · 1 от 16 | 6.25% |
+| Статистическа оценка · 1964–2024 г. | 8.82% |
+| Чувствителност · само последните 10 избора | 4.55% |
+
+През 1968 г. Джордж Уолъс печели пет щата. Броим изборите веднъж, независимо от броя спечелени щати. Изключваме отделни райони, Вашингтон, окръг Колумбия, и индивидуални електорски гласове.
+
+При малка извадка използваме (брой „да“ + 0,5) / (брой избори + 1). Периодът и методът са избрани след AI оценката. Сравнението е описателно. Моделът не отчита кандидати, кампании или промени в изборните правила.
+
+Щатски резултати от American Presidency Project, UC Santa Barbara
+
+[1964](https://www.presidency.ucsb.edu/statistics/elections/1964) · [1968](https://www.presidency.ucsb.edu/statistics/elections/1968) · [1972](https://www.presidency.ucsb.edu/statistics/elections/1972) · [1976](https://www.presidency.ucsb.edu/statistics/elections/1976) · [1980](https://www.presidency.ucsb.edu/statistics/elections/1980) · [1984](https://www.presidency.ucsb.edu/statistics/elections/1984) · [1988](https://www.presidency.ucsb.edu/statistics/elections/1988) · [1992](https://www.presidency.ucsb.edu/statistics/elections/1992) · [1996](https://www.presidency.ucsb.edu/statistics/elections/1996) · [2000](https://www.presidency.ucsb.edu/statistics/elections/2000) · [2004](https://www.presidency.ucsb.edu/statistics/elections/2004) · [2008](https://www.presidency.ucsb.edu/statistics/elections/2008) · [2012](https://www.presidency.ucsb.edu/statistics/elections/2012) · [2016](https://www.presidency.ucsb.edu/statistics/elections/2016) · [2020](https://www.presidency.ucsb.edu/statistics/elections/2020) · [2024](https://www.presidency.ucsb.edu/statistics/elections/2024)
+
+Все още няма общ въпрос с потвърден резултат за сравнение по Brier.

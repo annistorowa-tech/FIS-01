@@ -23,6 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Forecast and score
         env:
           GH: ${{ github.token }}
@@ -430,6 +433,11 @@ jobs:
                       title = re.sub(r"[^\w .,'?%-]"," ",r.get("title",key))[:160]
                       lines.append(f"| {due[:10]} | [{title}](https://www.metaculus.com/questions/{int(r['post'])}/) | {topic} | {r['p']}% |")
               lines.extend(shadow_summary(rows))
+              import sys
+              if env.get("GITHUB_WORKSPACE") and env["GITHUB_WORKSPACE"] not in sys.path:
+                  sys.path.insert(0,env["GITHUB_WORKSPACE"])
+              from fis_v16 import report as baseline_report
+              lines.extend(baseline_report(rows))
               return "\n".join(lines)+"\n"
 
           def publish_stats(markdown):
