@@ -825,5 +825,152 @@
     ],
     "review": true,
     "run": "52921821055"
+  },
+  "40777": {
+    "market_v19": null,
+    "historical_v17": {
+      "n": 26,
+      "hits": 8,
+      "source": "https://www.supremecourt.gov/about/members_text.aspx",
+      "seat_source": "https://www.supremecourt.gov/about/faq_general.aspx"
+    },
+    "shadow": {
+      "status": "no_pair"
+    },
+    "quality": "заглавия и контекст",
+    "daily_date": "2026-12-31",
+    "evidence": {
+      "news": 5,
+      "domains": 4,
+      "warnings": [
+        "Еднакъв модел A/B",
+        "Разлика поне 20 пункта"
+      ],
+      "references": [
+        {
+          "cited": [
+            "N3",
+            "N4",
+            "W4848272"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N3",
+            "N4",
+            "W4848272"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N3",
+            "N4",
+            "W216429"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://www.bbc.co.uk/news/articles/cme33450xl04o?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-30T17:50:01+00:00"
+        },
+        "N2": {
+          "url": "https://www.bbc.co.uk/news/videos/cwlyy3x7j8xmo?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-30T06:10:02+00:00"
+        },
+        "N3": {
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQV002cDBZRWVfY0hiaVZhcHJIelRBTk1uQTNvY3BJUmhUMExLVXo2NVowOS1VZklRSEJrc2lzM3FsaVVnbGx2cDhDOEdfOXZjOENvSGlKR0hGRXRNaVRaZ29lVEkydDZCN3FCdnVCdmc1MHdEZUlMamNrS2NLMG9uRGFuV3lsWDcybEM1d1dWZ04wemFHbFdvSDVtMlp3b3ha?oc=5",
+          "kind": "headline",
+          "publisher": "newsweek.com",
+          "date": "2026-12-23T10:00:00+00:00"
+        },
+        "N4": {
+          "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQWndnbFdFb1ltSkdmRlVLdXpoM0dOeXVmN2psQ3VMaFZTYmhqT3E4WmowZ1EtdDRudWdLTlFfd2hKdjhoWVd3NFRhUTZSWkhLVk5JUHd5akowSjhEUklGbTZMZjFVcFZtaVlNRFo5MmR3TXkwWnRoRDdZQmxITEZESnJwMjByY3RtNS1tQjY3YU9pQm95d3NvMEdFa295RDhTaEdkd0p1RGNKSUZEeGp6SDN4TE9ZdGxaQnc?oc=5",
+          "kind": "headline",
+          "publisher": "nypost.com",
+          "date": "2026-12-30T15:13:00+00:00"
+        },
+        "N5": {
+          "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTFB2RlhiMXdJNThXTThZUFB1bTItUjY0S1dxSTdQdUllMTdhLVB5bnZNRHZHRmlaaXlHOXZzM2VPQ1JrWjhfZTVRb1lEODBxV3pvbUVxdEhoMHVSYTFkNjdjYnAzVV9RdldzQXFLTWFYZlV0X196?oc=5",
+          "kind": "headline",
+          "publisher": "ms.now",
+          "date": "2026-12-19T08:00:00+00:00"
+        },
+        "W4848272": {
+          "url": "https://en.wikipedia.org/?curid=4848272",
+          "kind": "background"
+        },
+        "W52980173": {
+          "url": "https://en.wikipedia.org/?curid=52980173",
+          "kind": "background"
+        },
+        "W83781849": {
+          "url": "https://en.wikipedia.org/?curid=83781849",
+          "kind": "background"
+        },
+        "W216429": {
+          "url": "https://en.wikipedia.org/?curid=216429",
+          "kind": "background"
+        },
+        "W4147096": {
+          "url": "https://en.wikipedia.org/?curid=4147096",
+          "kind": "background"
+        },
+        "W40039196": {
+          "url": "https://en.wikipedia.org/?curid=40039196",
+          "kind": "background"
+        },
+        "W123468": {
+          "url": "https://en.wikipedia.org/?curid=123468",
+          "kind": "background"
+        },
+        "W79614644": {
+          "url": "https://en.wikipedia.org/?curid=79614644",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 41072,
+    "p": 3,
+    "abc": [
+      38,
+      1,
+      3
+    ],
+    "at": "2026-12-31T07:24:01.393687+00:00",
+    "close": "2026-12-31T23:00:00Z",
+    "due": "2027-01-01T06:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free"
+    ],
+    "title": "Will the composition of the US Supreme Court change in 2026?",
+    "pool": "public-practice",
+    "version": "7",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N5",
+      "W4848272",
+      "W52980173",
+      "W83781849",
+      "W216429",
+      "W4147096",
+      "W40039196",
+      "W123468",
+      "W79614644"
+    ],
+    "review": true,
+    "run": "52921821055"
   }
 }
