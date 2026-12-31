@@ -682,5 +682,148 @@
     ],
     "review": true,
     "run": "52248575001"
+  },
+  "40831": {
+    "market_v19": {
+      "skip": "spread"
+    },
+    "historical_v17": {
+      "n": 2511,
+      "hits": 47,
+      "sessions": 1,
+      "asof": "2026-12-30",
+      "probability": 0.018909235668789808,
+      "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500"
+    },
+    "shadow": {
+      "status": "waiting",
+      "n": 0
+    },
+    "quality": "резюме",
+    "daily_date": "2026-12-31",
+    "evidence": {
+      "news": 3,
+      "domains": 2,
+      "warnings": [],
+      "references": [
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3",
+            "W79631429"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N3",
+            "W79631429",
+            "W84046820"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N3",
+            "W79631429",
+            "W84046820"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://www.bbc.co.uk/news/articles/cqkggzx1818ro?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-30T08:25:19+00:00"
+        },
+        "N2": {
+          "url": "https://www.bbc.co.uk/news/articles/cw300l7240gdo?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-30T01:03:49+00:00"
+        },
+        "N3": {
+          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPWkxWM29mUzFNa0hZYWFpTWpSV1RhYkpqenR4bHg5TW92V0JEdzdkQlNYNlBMLTJCdnpfODRGcmdVYkpneVRYS1dUSHlrenN0UEZXRHRaY21TZHBxZjRkZi1HQkg3ZExLTkxzWmVPZGdVOEdlYl9wLVdyUzA5eWs5ZVA1cmZIdXA4Q3J3V1Ayb2ZfWi0xYnptVVVB0gGfAUFVX3lxTE5vRFJ3aHpkMURETkdBaHlGc3M2bTI1VzZSbUJsQ2VmYnA2VW1OREgzVlFZNjhzLWtSei13S1VaVFdrOFNLRVpUXzl6eDZpWmV4ZmhBVzg1TmwtTGc3SVFKYnNRSHZ4dHlFMnRoV1ZCcHNoWXJKZTRRbjlEY0sya2dsRWtYS3ZiZ3BzZzhZcXJFWVNlMncxTVNpMk9VanhuUQ?oc=5",
+          "kind": "headline",
+          "publisher": "abcnews.com",
+          "date": "2026-12-01T08:00:00+00:00"
+        },
+        "W63358914": {
+          "url": "https://en.wikipedia.org/?curid=63358914",
+          "kind": "background"
+        },
+        "W79631429": {
+          "url": "https://en.wikipedia.org/?curid=79631429",
+          "kind": "background"
+        },
+        "W84046820": {
+          "url": "https://en.wikipedia.org/?curid=84046820",
+          "kind": "background"
+        },
+        "W39386916": {
+          "url": "https://en.wikipedia.org/?curid=39386916",
+          "kind": "background"
+        },
+        "W80783201": {
+          "url": "https://en.wikipedia.org/?curid=80783201",
+          "kind": "background"
+        },
+        "W81603266": {
+          "url": "https://en.wikipedia.org/?curid=81603266",
+          "kind": "background"
+        },
+        "W11381701": {
+          "url": "https://en.wikipedia.org/?curid=11381701",
+          "kind": "background"
+        },
+        "W52224033": {
+          "url": "https://en.wikipedia.org/?curid=52224033",
+          "kind": "background"
+        },
+        "W82562375": {
+          "url": "https://en.wikipedia.org/?curid=82562375",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 41130,
+    "p": 60,
+    "abc": [
+      73,
+      55,
+      60
+    ],
+    "at": "2026-12-31T07:19:37.523484+00:00",
+    "close": "2027-01-01T00:00:00Z",
+    "due": "2027-01-01T12:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free"
+    ],
+    "title": "Will the S&P 500 close above 7,500 at the end of 2026?",
+    "pool": "public-practice",
+    "version": "7",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "W63358914",
+      "W79631429",
+      "W84046820",
+      "W39386916",
+      "W80783201",
+      "W81603266",
+      "W11381701",
+      "W52224033",
+      "W82562375"
+    ],
+    "review": true,
+    "run": "52921821055"
   }
 }
