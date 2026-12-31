@@ -1,6 +1,6 @@
 # FIS-01 V7 · Резултати и калибрация
 
-**9 прогнози** · 0 с официален резултат · 9 без официален резултат · 0 анулирани
+**10 прогнози** · 0 с официален резултат · 10 без официален резултат · 0 анулирани
 
 Ръчно въведени резултати в изчакване · 0. В оценките участват само потвърдените от API отговори „да“ и „не“.
 
@@ -13,7 +13,7 @@
 
 | Тема | Общо | Оценени | Brier |
 |---|---:|---:|---:|
-| Други | 5 | 0 | — |
+| Други | 6 | 0 | — |
 | Икономика | 2 | 0 | — |
 | Политика | 1 | 0 | — |
 | Сигурност | 1 | 0 | — |
@@ -27,6 +27,7 @@
 | 2026-12-27 | [Will a Section 301 overcapacity determination result in new US tariffs or trade measures specifically targeting China before 2027?](https://www.metaculus.com/questions/44883/) | Икономика | 60% |
 | 2026-12-31 | [Will Ukraine have de facto control of Dobropillia, Donetsk on December 31, 2026?](https://www.metaculus.com/questions/46464/) | Сигурност | 75% |
 | 2026-12-31 | [Will CBD Punjab launch a new commercial project in Lahore before 2027?](https://www.metaculus.com/questions/44677/) | Икономика | 5% |
+| 2027-01-01 | [Will the composition of the US Supreme Court change in 2026?](https://www.metaculus.com/questions/41072/) | Други | 3% |
 | 2027-01-01 | [Will any of these high-ranking U.S. officials leave office before January 1, 2027?](https://www.metaculus.com/questions/46660/) | Други | 12% |
 | 2027-01-01 | [Will criminal or civil immigration charges be brought against Ilhan Omar before 2027?](https://www.metaculus.com/questions/46452/) | Други | 5% |
 | 2027-01-01 | [Will the S P 500 close above 7,500 at the end of 2026?](https://www.metaculus.com/questions/41130/) | Други | 60% |
@@ -40,7 +41,7 @@
 
 Справка за записаните прогнози по сегашните правила. Предишните оценки са запазени.
 
-- заглавия и контекст · 2
+- заглавия и контекст · 3
 - липсва цитат от A или B · 2
 - няма архив на цитатите · 3
 - резюме · 2
@@ -53,7 +54,7 @@
 
 ## V16 · Историческа база за сравнение
 
-Покритие 1 от 9 архивирани въпроса. Без подходяща история не задаваме процент.
+Покритие 1 от 10 архивирани въпроса. Без подходяща история не задаваме процент.
 
 ### САЩ · Президентски избори през 2028 г.
 
