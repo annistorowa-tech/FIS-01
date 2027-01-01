@@ -1,6 +1,6 @@
 # FIS-01 V7 · Резултати и калибрация
 
-**10 прогнози** · 0 с официален резултат · 10 без официален резултат · 0 анулирани
+**11 прогнози** · 0 с официален резултат · 11 без официален резултат · 0 анулирани
 
 Ръчно въведени резултати в изчакване · 0. В оценките участват само потвърдените от API отговори „да“ и „не“.
 
@@ -13,7 +13,7 @@
 
 | Тема | Общо | Оценени | Brier |
 |---|---:|---:|---:|
-| Други | 6 | 0 | — |
+| Други | 7 | 0 | — |
 | Икономика | 2 | 0 | — |
 | Политика | 1 | 0 | — |
 | Сигурност | 1 | 0 | — |
@@ -29,6 +29,7 @@
 | 2026-12-31 | [Will CBD Punjab launch a new commercial project in Lahore before 2027?](https://www.metaculus.com/questions/44677/) | Икономика | 5% |
 | 2027-01-01 | [Will the composition of the US Supreme Court change in 2026?](https://www.metaculus.com/questions/41072/) | Други | 3% |
 | 2027-01-01 | [Will any of these high-ranking U.S. officials leave office before January 1, 2027?](https://www.metaculus.com/questions/46660/) | Други | 12% |
+| 2027-01-01 | [Will there be a direct conflict between Russia and any NATO member state before 2027?](https://www.metaculus.com/questions/21548/) | Други | 5% |
 | 2027-01-01 | [Will criminal or civil immigration charges be brought against Ilhan Omar before 2027?](https://www.metaculus.com/questions/46452/) | Други | 5% |
 | 2027-01-01 | [Will the S P 500 close above 7,500 at the end of 2026?](https://www.metaculus.com/questions/41130/) | Други | 60% |
 | 2027-01-01 | [Will the United States attack Oman before 2027?](https://www.metaculus.com/questions/45230/) | Други | 5% |
@@ -44,7 +45,7 @@
 - заглавия и контекст · 3
 - липсва цитат от A или B · 2
 - няма архив на цитатите · 3
-- резюме · 2
+- резюме · 3
 
 ## Експериментални тежести
 
@@ -54,7 +55,7 @@
 
 ## V16 · Историческа база за сравнение
 
-Покритие 1 от 10 архивирани въпроса. Без подходяща история не задаваме процент.
+Покритие 1 от 11 архивирани въпроса. Без подходяща история не задаваме процент.
 
 ### САЩ · Президентски избори през 2028 г.
 
