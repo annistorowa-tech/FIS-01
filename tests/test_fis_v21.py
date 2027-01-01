@@ -80,9 +80,44 @@ class Pilot(unittest.TestCase):
                 store.update(data)
             return store
         scope.update(api=api,now=lambda:NOW,daily=True)
-        with patch.object(v,"observe",return_value=ROW) as observe:
+        realistic = dict(ROW, **self.quote(.85))
+        with patch.object(v,"observe",return_value=realistic) as observe:
             exec(part,scope)
+            self.assertIn("Виртуален пилот",scope["dashboard"]({}))
             exec(part,scope)
+            self.assertIn("Виртуален пилот",scope["dashboard"]({}))
             observe.assert_called_once()
-        self.assertEqual(json.loads(base64.b64decode(store["content"])),{"2026-12-30":ROW})
-        self.assertIn("V21",scope["dashboard"]({}))
+        self.assertEqual(json.loads(base64.b64decode(store["content"])),{"2026-12-30":realistic})
+
+    def test_calendar_guard(self):
+        from fis_v10_analysis import engine
+        cutoff=engine()["cutoff"]
+        q=dict(scheduled_close_time="2027-01-01T08:00:00Z")
+        for ending in ("before 2027?", "before January 1, 2027?", "in 2026?"):
+            self.assertEqual(cutoff(dict(q,title="Will X happen "+ending)),
+                             datetime(2027,1,1,tzinfo=timezone.utc))
+        self.assertEqual(cutoff(dict(q,title="Will X happen before 2027 ends?")).hour,8)
+        self.assertEqual(cutoff(dict(q,title="Before 2027?",actual_close_time="2026-12-30T00:00:00Z")).day,30)
+
+    def test_pending_then_verified(self):
+        from fis_v10_analysis import engine
+        scope=engine()
+        row=dict(at=NOW.isoformat(),post=1,p=65)
+        q=dict(type="binary",status="resolved",resolution=None)
+        scope["record_result"](row,q)
+        self.assertTrue(row["resolution_pending"])
+        self.assertNotIn("y",row)
+        self.assertIn("без достъпен отговор",scope["dashboard"]({"1":row}))
+        scope["record_result"](row,dict(q,resolution="No"))
+        self.assertNotIn("resolution_pending",row)
+        self.assertEqual((row["y"],row["via"]),("no","API"))
+
+    def test_late_exclusion(self):
+        from fis_v10_analysis import engine
+        scope=engine()
+        row=dict(at=NOW.isoformat(),post=1,p=65)
+        scope["record_result"](row,dict(type="binary",status="resolved",resolution="yes",
+                                        actual_close_time=NOW.isoformat()))
+        self.assertEqual(row["y"],"yes")
+        self.assertFalse(scope["performance"]({"1":row})[0]["Общо"])
+        self.assertIn("Извън статистиката",scope["dashboard"]({"1":row}))

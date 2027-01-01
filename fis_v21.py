@@ -49,7 +49,7 @@ def quote(m, row, read, clock):
         bid = max((float(x["price"]) for x in b["bids"] if float(x["size"])>0),default=0)
         ask = min((float(x["price"]) for x in b["asks"] if float(x["size"])>0),default=1)
         require(0<bid<=ask<1 and ask-bid<=.05000001,"spread")
-        prices.append((bid,ask))
+        prices.append([bid,ask])
     require(abs(sum(sum(x) for x in prices)/2-1)<=.01,"inconsistent")
     result = dict(mid=mean(prices[0]),books=prices,received=at.isoformat(),side=None)
     schedule = m.get("feeSchedule") or {}
