@@ -12,12 +12,11 @@ jobs:
       - shell: python
         run: |
           import json,urllib.request as u,time
-          for i in [44883,46464,21548,44677,46660,41072]:
-              try:
-                  req=u.Request(f"https://www.metaculus.com/api/posts/{i}/",headers={"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"})
-                  post=json.load(u.urlopen(req,timeout=12))
-                  q=post["question"]
-                  print("FIX",json.dumps([i,{k:v for k,v in q.items() if k in ["id","type","title","status","resolution","actual_close_time","scheduled_close_time","actual_resolve_time","resolution_set_time"]},post.get("resolution")]))
-                  if i==21548: print("FIX",json.dumps([q.get("fine_print"),q.get("resolution_criteria")])[:1400])
-              except Exception as e: print("FIX",i,str(e))
+          for i in [44883,46464,21548]:
+              req=u.Request(f"https://www.metaculus.com/api/posts/{i}/?include_description=true",headers={"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"})
+              post=json.load(u.urlopen(req,timeout=12))
+              q=post["question"]
+              if i==44883: print("FIX",list(post),list(q))
+              for obj in [q,post]:
+                  print("FIX",i, {k:str(v)[:450] for k,v in obj.items() if "resol" in k or "outcome" in k or k=="fine_print"})
               time.sleep(2.2)
