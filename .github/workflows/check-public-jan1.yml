@@ -13,10 +13,12 @@ jobs:
         run: |
           import json,urllib.request as u,time
           for i in [44883,46464,21548]:
-              req=u.Request(f"https://www.metaculus.com/api/posts/{i}/?include_description=true",headers={"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"})
-              post=json.load(u.urlopen(req,timeout=12))
-              q=post["question"]
-              if i==44883: print("FIX",list(post),list(q))
-              for obj in [q,post]:
-                  print("FIX",i, {k:str(v)[:450] for k,v in obj.items() if "resol" in k or "outcome" in k or k=="fine_print"})
-              time.sleep(2.2)
+              for path in [f"?ids={i}&include_description=true&limit=1", f"?statuses=resolved&ids={i}&limit=1",f"{i}/?with_cp=true"]:
+                  try:
+                      req=u.Request("https://www.metaculus.com/api/posts/"+path,headers={"User-Agent":"FIS01/3 (https://github.com/annistorowa-tech/FIS-01)"})
+                      data=json.load(u.urlopen(req,timeout=12))
+                      p=data["results"][0] if "results" in data else data
+                      q=p["question"]
+                      print("FIX",path,p["id"],q["id"],q["resolution"],str(q.get("resolution_criteria"))[:360])
+                  except Exception as e: print("FIX",path,str(e))
+                  time.sleep(2.2)
