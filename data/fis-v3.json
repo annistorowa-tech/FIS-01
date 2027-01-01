@@ -1149,5 +1149,181 @@
     "review": true,
     "run": "53105737698",
     "score_exclusion": "calendar_year_utc"
+  },
+  "45029": {
+    "market_v19": null,
+    "historical_v17": null,
+    "shadow": {
+      "status": "waiting",
+      "n": 0
+    },
+    "quality": "заглавия и контекст",
+    "daily_date": null,
+    "evidence": {
+      "news": 8,
+      "domains": 6,
+      "warnings": [
+        "Само заглавия на новини"
+      ],
+      "references": [
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N4",
+            "N6",
+            "N8",
+            "W68130381",
+            "W70425236"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "W68130381"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N2",
+            "N4",
+            "N5",
+            "N6",
+            "N8",
+            "W68130381"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNOVFsZzlUeHd5b2VsSlVtNC1ITE4zTU94U2xQODVWbEtUek9IWTFCUU9kaF9ScU9YbnVQVktoaEdvcFluZVZWdlhmWVpHQVliVVFQUzAzcXhmbFh5WHVxNTJfNHFnNG8zcXgycTRBNHZpZGxVcDVGam9PZzJSX0R3QUlVcW9iLUtCUEV4OW5zNXlLWmJzdWhyTnJPQkxHblN4LXYwLWktN0dXamtlWC1nQW9oN0dkQVJGV0ZqVEN3QUFjeUVYYXlJdU9OQ3p2TFJQZnk4Z01WaUxlVTVZYl9XbmduOA?oc=5",
+          "kind": "headline",
+          "publisher": "finance.yahoo.com",
+          "date": "2026-12-27T22:15:12+00:00"
+        },
+        "N2": {
+          "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNUWxSamszczVxYU9QS0ZIbDNSdnc1RUcyVFBSLTBZeEtfd1FoT3RLbWJPN2FHQVlacWVxejRJNlRQUWJUakNvOTA0SlAyZ2ZTZ2ZjNXd6bmJpeUZTR2plY1I1QW9mc3dXSWZhcFVLcFlrdEE4LVU1MDRaWjRwaFFKOHMwTmg5UdIBiwFBVV95cUxPem5PLTVPZXc4cU5ObXJnRnJGOHFTazN3VzRSdjFDRWFxVmdpRFJ2Q3hvUTJyLUl1eEpJd213TVlsLWxtN0QtTy1PaVJHd1FPdmVOUzEtTUt3S3dSbjFEYkpPX0h5QnlrZUdnajdvUXlIdGx0a3J4TjFPZ3Nkb1M5cWxtSjJlSHdKeEtV?oc=5",
+          "kind": "headline",
+          "publisher": "newsnationnow.com",
+          "date": "2026-12-28T13:18:45+00:00"
+        },
+        "N3": {
+          "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxOYV9wQndPYl9GVVJsaTVNRHE5RS1PcHpKR0hvdHRzZHZvcFNwTm1vUWlYLTJWLVR4RDB1ZmJhV3dlUUJSTkI2YjZpVC1YOW03M0NqNGxITWUwTHR4VzhSTEQ1OF9IN3Y2TEZBRFk1NWw5cUppbVRYWE5HdzNOemRwcFU1NUphcnBrYzJ2ZktWbFRxYmVwUmdnY0JCMjFNdDU1U29jSTc2T0lROURWTjc5bEFsWmFITHc?oc=5",
+          "kind": "headline",
+          "publisher": "internationalfinance.com",
+          "date": "2026-12-24T09:58:14+00:00"
+        },
+        "N4": {
+          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPcTk0aVJ1OXVLRlRJQ0xiMVZjNnFFZXVfQTgzeERyM0VJb2thcE0yalVjV05KblJHcEJrQjI1Vk1kckRGM0I0djRMb1N3NjdDdXV3UHBIUHNKMkpZc19WYnh5ek5EUnNScW52eEUyOHNjR1VhVFBfeHFCckFmZjJ6a3ZOaTFPeVk4?oc=5",
+          "kind": "headline",
+          "publisher": "chosun.com",
+          "date": "2026-12-27T15:41:12+00:00"
+        },
+        "N5": {
+          "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNVmRtd090d2JDcFFlMXZqV252M09sR0oyZVVlNEtMVlFvZTNyZXprM3RrVWRpZnJreldPeE9iWXhEQkNZQjgydzh1U2FSdmVnRWdiSkstQ3FoYW9Wc1VjOTV1VTB6QjZhbTBPMV9PU0NoUGE2bHlfSUZnVDFodWJDc2gyRVpWZFRQOGstamd3NFl1anBWZUdUMUNiTGozdEh0TDJN?oc=5",
+          "kind": "headline",
+          "publisher": "ceoeconomy.com",
+          "date": "2026-12-24T19:27:44+00:00"
+        },
+        "N6": {
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQTnowQW9sbFNtQUFQQUlfcnBwczhrYW5YV2NDbGhUaGpDeV91Y0tUNi04X1VfQkN0MGpBdFNKLW5Ba0oxajFCMlhHanU0N01UVlhmeXdVbzlWU3hxRTNTQUk2R2RQMkZZSTBWUjVQZWQ0eVZFM3l3cWJQNUZGRjdmd0hMbGVEaTJDVWJYYjIzNFlzUUZn0gGaAUFVX3lxTE9sRnpVdFpVNFRLRTRhdmJLWS1XcDBHRFFlVzRMYjhTamQxSjdXdXdaR0NSZ1c3ZlQtN3hGbXVQX2xiUHNONzBZcVBOVzI2M2czYUx6VDdCN3dCMzBocVZFSmp0dU1HMTE1X1RHTG1RZXB5WlRIb2p2UkpOdVFZQ0s4OTZBeURibzFYX2NISGhzUTFrc3F6R1BRVHc?oc=5",
+          "kind": "headline",
+          "publisher": "newsnationnow.com",
+          "date": "2026-12-27T15:31:28+00:00"
+        },
+        "N7": {
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9ZMDJkVm5JQXg4eHlQaGtTT01kcEtsUzVka3J1bmNpN195UF8yLWtzSW1uMUU3aFZ0dHJ0d2hTMzBFRl9LaFV1c2daLWRYTGFyN244ZTRmWE9CM0lwa2lvaGtqRnFDZ092R2NDOUtYSjB5ZU9CQmc?oc=5",
+          "kind": "headline",
+          "publisher": "finance.biggo.com",
+          "date": "2026-12-26T04:25:00+00:00"
+        },
+        "N8": {
+          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPanl1TmFUNlZuZWhPS0J6SUUydldERWZBSGpZdjI0MnhyVm0wTjVaM2RlYlZfN3p4a3c0d3E1cEVxeGRPNnpNVXZNNkRLdmpxVEFqcDdsbXZyZlJ2QzJXT2dtUUtrdzRpcldhQWwyMElaWUtNdmN5c0p1VExtWlhySm9WRXg1NjVO?oc=5",
+          "kind": "headline",
+          "publisher": "chosun.com",
+          "date": "2026-12-23T08:00:00+00:00"
+        },
+        "W68130381": {
+          "url": "https://en.wikipedia.org/?curid=68130381",
+          "kind": "background"
+        },
+        "W70425236": {
+          "url": "https://en.wikipedia.org/?curid=70425236",
+          "kind": "background"
+        },
+        "W84741457": {
+          "url": "https://en.wikipedia.org/?curid=84741457",
+          "kind": "background"
+        },
+        "W32022": {
+          "url": "https://en.wikipedia.org/?curid=32022",
+          "kind": "background"
+        },
+        "W424724": {
+          "url": "https://en.wikipedia.org/?curid=424724",
+          "kind": "background"
+        },
+        "W60408989": {
+          "url": "https://en.wikipedia.org/?curid=60408989",
+          "kind": "background"
+        },
+        "W78298108": {
+          "url": "https://en.wikipedia.org/?curid=78298108",
+          "kind": "background"
+        },
+        "W79079183": {
+          "url": "https://en.wikipedia.org/?curid=79079183",
+          "kind": "background"
+        },
+        "W84879871": {
+          "url": "https://en.wikipedia.org/?curid=84879871",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 44880,
+    "p": 10,
+    "abc": [
+      10,
+      12,
+      10
+    ],
+    "at": "2027-01-01T11:40:44.044517+00:00",
+    "close": "2027-01-02T01:00:00Z",
+    "due": "2027-01-02T01:00:00+00:00",
+    "models": [
+      "z-ai/glm-5.3:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "prime-intellect/intellect-4:free"
+    ],
+    "title": "Will any 2026 US-China AI agreement include semiconductor or compute export-control concessions?",
+    "pool": "public-practice",
+    "version": "7",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N5",
+      "N6",
+      "N7",
+      "N8",
+      "W68130381",
+      "W70425236",
+      "W84741457",
+      "W32022",
+      "W424724",
+      "W60408989",
+      "W78298108",
+      "W79079183",
+      "W84879871"
+    ],
+    "review": true,
+    "run": "53132851080"
   }
 }
