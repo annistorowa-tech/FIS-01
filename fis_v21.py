@@ -3,6 +3,7 @@ from datetime import datetime, date, timezone, timedelta
 from hashlib import sha256
 import json
 from statistics import mean
+from math import isfinite
 
 START, LAST = date(2026,12,30), date(2027,1,14)
 RULE = "1c27bfa87e1c4896178339e781cc68a24f145471680748e7228d8eb84b533e39"
@@ -24,7 +25,8 @@ def rule(m):
 def estimate(bars, spot, strike, now, end):
     # Rolling historical moves. Adjacent samples overlap.
     n_hours = round((end-now).total_seconds()/3600)
-    require(1 <= n_hours <= 24,"horizon")
+    require(timedelta(hours=1)<=end-now<=timedelta(days=1),"horizon")
+    require(0<strike<1e10,"strike")
     data = [(int(x[6]),float(x[4])) for x in bars if int(x[6]) < now.timestamp()*1000]
     require(len(data)>=900 and 0 <= now.timestamp()*1000-data[-1][0] <= 3600000,"history")
     require(all(b[0]-a[0]==3600000 for a,b in zip(data,data[1:])), "gap")
@@ -42,15 +44,21 @@ def quote(m, row, read, clock):
     at = clock()
     require(0 <= (at-datetime.fromisoformat(row["at"])).total_seconds() <= 60 and
             at < datetime.fromisoformat(row["end"]),"late")
+    require(0<=row["p"]<=1,"probability")
     prices = []
     for t,b in zip(tokens,books):
         require(b["asset_id"]==t and b["market"]==row["condition"],"identity")
         require(0 <= at.timestamp()-int(b["timestamp"])/1000 <= 120,"stale")
+        for level in b["bids"]+b["asks"]:
+            size,price = float(level["size"]),float(level["price"])
+            require(isfinite(size) and size>=0 and 0<price<1,"invalid level")
         bid = max((float(x["price"]) for x in b["bids"] if float(x["size"])>0),default=0)
         ask = min((float(x["price"]) for x in b["asks"] if float(x["size"])>0),default=1)
         require(0<bid<=ask<1 and ask-bid<=.05000001,"spread")
         prices.append([bid,ask])
     require(abs(sum(sum(x) for x in prices)/2-1)<=.01,"inconsistent")
+    require(sum(pair[0] for pair in prices)<=1.00000001 and
+            sum(pair[1] for pair in prices)>=.99999999,"inconsistent")
     result = dict(mid=mean(prices[0]),books=prices,received=at.isoformat(),side=None)
     schedule = m.get("feeSchedule") or {}
     if m.get("feesEnabled") is False:
@@ -88,8 +96,11 @@ def observe(read,clock):
             continue
         if datetime.fromisoformat(m["endDate"].replace("Z","+00:00"))!=end or json.loads(m["outcomes"])!=["Yes","No"]:
             continue
-        k = int(m["groupItemTitle"].replace(",",""))
+        raw = m["groupItemTitle"].replace(",","")
+        if not raw.isdigit(): continue
+        k = int(raw)
         if m["question"]==f"Will the price of Bitcoin be above ${k:,} on {day.strftime('%B')} {day.day}?":
+            require(k not in choices,"duplicate strike")
             choices[k]=m
     require(choices,"rules")
     strike = min(choices,key=lambda k:(abs(k-x),k))
@@ -124,11 +135,12 @@ def settle(row,m,read):
 def run(rows,read,clock,scheduled):
     now=clock()
     for row in rows.values():
-        if "result" not in row and datetime.fromisoformat(row["end"])<=now and row["id"].isdigit():
-            try:
+        if row.get("result") is not None: continue
+        try:
+            if datetime.fromisoformat(row["end"])<=now and row["id"].isdigit():
                 settle(row,read(GAMMA+"markets/"+row["id"]),read)
-            except Exception as e:
-                print("V21 resolution pending",type(e).__name__)
+        except Exception as e:
+            print("V21 resolution pending",type(e).__name__)
     day=now.date().isoformat()
     if scheduled and START<=now.date()<LAST and day not in rows:
         try:
@@ -142,10 +154,13 @@ def run(rows,read,clock,scheduled):
 def report(rows, now, note=""):
     paired, pnl, capital, details = [], [], 0, []
     pending = 0
+    overdue = 0
     for key,r in sorted(rows.items(),reverse=True):
         outcome=r.get("result")
         if outcome is None:
             pending+=1
+            if datetime.fromisoformat(r["end"])<=now:
+                overdue+=1
         if outcome in ("Yes","No") and "mid" in r:
             y=int(outcome=="Yes")
             paired.append(((r["p"]-y)**2,(r["mid"]-y)**2))
@@ -161,11 +176,15 @@ def report(rows, now, note=""):
            "До 13 януари 2027 г. по един дневен праг близо до текущата цена. От 14 януари само проверка на резултатите.",
            "Моделът използва припокриващи се исторически движения от Binance за оставащото време, закръглено до час. Пазарът е средата на офертите за „да“.",
            "Симулираме един дял по офертата за продажба при разлика поне 5 пр. п. след приблизителна такса. Без реални сделки. Извадката не доказва доходност.",""]
+    if overdue:
+        lines.extend([f"Изтекли без потвърден резултат · {overdue}. Извън оценката до потвърждение.",""])
     if note:
         lines.extend([note,""])
     if paired:
         model,market=zip(*paired)
         lines.append(f"Brier · модел {mean(model):.4f} · пазар {mean(market):.4f}. По-ниската оценка е по-добра.")
+        if len(paired)<30:
+            lines.append("Малка извадка. Разликата спрямо пазара е описателна и не доказва предимство.")
     if pnl:
         lines.append(f"Приключили позиции {len(pnl)} · виртуален резултат {sum(pnl):+.4f} USD · върху вложените средства {sum(pnl)/capital:+.2%}.")
     else:

@@ -1324,6 +1324,7 @@
       "W84879871"
     ],
     "review": true,
-    "run": "53132851080"
+    "run": "53132851080",
+    "score_exclusion": "ambiguous_event_year_utc"
   }
 }

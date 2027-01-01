@@ -74,6 +74,8 @@ jobs:
                   data = json.dumps(body).encode()
               # Bound total time even when the provider sends periodic keep-alives.
               seconds = 90 if url==router else 20
+              if url==router or xml:
+                  seconds = min(seconds,max(1,int(stop_at-time.monotonic())))
               previous = signal.signal(signal.SIGALRM,deadline)
               signal.alarm(seconds)
               try:
@@ -110,7 +112,7 @@ jobs:
                           raise
 
           def due_for_check(row):
-              if not daily: return True
+              if not daily or row.get("resolution_pending"): return True
               try:
                   return date(row["close"])<=now()
               except (ValueError,TypeError,KeyError,AttributeError):
@@ -123,27 +125,25 @@ jobs:
           def date(s):
               return datetime.fromisoformat(s.replace("Z","+00:00"))
 
-          def cutoff(q):
-              # Conservative UTC guard for explicit calendar-year endings.
-              limits = [date(q["scheduled_close_time"])]
-              if q.get("actual_close_time"):
-                  limits.append(date(q["actual_close_time"]))
-              title = (q.get("title") or "").strip()
-              m = re.search(r"\b(before|during|in|by the end of|at the end of)\s+(January 1,?\s+)?(20\d{2})\s*[?.]?$",title,re.I)
-              if m and (not m[2] or m[1].lower()=="before"):
-                  year = int(m[3]) + int(m[1].lower()!="before")
-                  limits.append(datetime(year,1,1,tzinfo=timezone.utc))
-              return min(limits)
+          import sys
+          if env.get("GITHUB_WORKSPACE") and env["GITHUB_WORKSPACE"] not in sys.path:
+              sys.path.insert(0,env["GITHUB_WORKSPACE"])
+          from fis_guard import cutoff, has_context, publisher as publisher_key, ready, screen, recheck
+
+          class Abstain(ValueError):
+              pass
 
           def record_result(row,q):
               if q.get("type")!="binary":
                   raise ValueError("Unexpected question type")
+              if row.get("close") and date(row["at"])>=date(row["close"]):
+                  row["score_exclusion"]="closed"
               if q.get("actual_close_time") and date(row["at"])>=date(q["actual_close_time"]):
                   row["score_exclusion"]="closed"
               y = str(q.get("resolution")).strip().lower()
               if q["status"]=="resolved" and y in ("yes","no"):
                   row.update(y=y,via="API")
-              elif y in ("annulled","ambiguous") or q["status"] in ("annulled","ambiguous"):
+              elif (q["status"]=="resolved" and y in ("annulled","ambiguous")) or q["status"] in ("annulled","ambiguous"):
                   row.update(y="void",via="API")
               elif q["status"]=="resolved":
                   row["resolution_pending"]=True
@@ -190,6 +190,7 @@ jobs:
               if kind=="query":
                   if not query: raise InvalidReply("empty query")
                   return query
+              if obj.get("abstain") is True: raise Abstain("моделът отказа поради срок или данни")
               p,why = obj.get("p"),obj.get("why")
               if type(p) not in (int,float) or not 1<=p<=99: raise InvalidReply("invalid percent")
               if not isinstance(why,str) or not why.strip(): raise InvalidReply("missing rationale")
@@ -221,6 +222,8 @@ jobs:
                           time.sleep(max(5,int(delay)))
                           continue
                       if e.code in (401,402,403): raise
+                  except Abstain:
+                      raise
                   except InvalidReply as e:
                       print(kind,attempt+1,str(e))
                   except (OSError,ValueError) as e:
@@ -237,20 +240,27 @@ jobs:
               return " ".join(re.sub("<[^>]+>", " ", html.unescape(value or "")).split())
 
           def words(value):
-              ignore = set("will would about before after than during with from have that this their what when which into they under more does over between first next year time most last".split())
-              return {w for w in re.findall(r"[a-z0-9]+",value.lower()) if len(w)>2 and not w.isdigit()} - ignore
+              ignore = set("will would about before after than during with from have that this their what when which into they under more does over between first next year time most last happen another reach currently current based include expected change meeting according today tomorrow announced".split())
+              return {w for w in re.findall(r"[a-z0-9]+",value.lower()) if (len(w)>2 or w in ("ai","us","uk","eu","un")) and not w.isdigit()} - ignore
 
           def add_news(sources,topic,title,url,origin,stamp,summary=""):
               try:
                   title = clean(title)[:240]
-                  publisher = (urlsplit(origin).hostname or "").lower().removeprefix("www.")
+                  publisher = publisher_key(urlsplit(origin).hostname or "")
+                  summary = clean(summary)[:500]
+                  if not title or not has_context(title,summary): summary = ""
+                  if not title or urlsplit(url).username is not None: return
                   if not publisher or urlsplit(url).scheme!="https" or not urlsplit(url).hostname: return
                   if not now()-timedelta(days=30)<=stamp<=now(): return
                   terms = words(topic)
-                  if not terms or len(terms & words(title+" "+summary))<min(2,len(terms)): return
+                  if len(terms & words(title+" "+summary))<2: return
                   news = [x for x in sources.values() if isinstance(x,dict) and x.get("publisher")]
                   if len(news)>=8 or sum(x["publisher"]==publisher for x in news)>=2: return
-                  if any(x["url"]==url or words(title)==words(x["title"]) for x in news): return
+                  for x in news:
+                      one,two = words(title),words(x["title"])
+                      if x["url"].split("?")[0]==url.split("?")[0] or one==two: return
+                      if len(one & two)>=5 and len(one & two)>=.8*len(one | two): return
+                      if summary and x["text"]==summary: return
                   sources["N"+str(len(news)+1)] = dict(title=title,url=url,publisher=publisher,
                       date=stamp.astimezone(timezone.utc).isoformat(),kind="summary" if summary else "headline",
                       text=summary[:500] or title)
@@ -274,15 +284,26 @@ jobs:
 
           feeds = {}
           def recent(topic,query,sources):
-              for url in ("https://feeds.bbci.co.uk/news/world/rss.xml",
+              urls = ["https://feeds.bbci.co.uk/news/world/rss.xml",
                           "https://feeds.npr.org/1001/rss.xml",
-                          "https://news.google.com/rss/search?"+urlencode(dict(q=query+" when:30d",hl="en-US",gl="US",ceid="US:en"))):
+                          "https://www.theguardian.com/world/rss",
+                          "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+                          "https://feeds.bbci.co.uk/news/business/rss.xml",
+                          "https://feeds.bbci.co.uk/news/technology/rss.xml",
+                         ]
+              if query:
+                  urls.append("https://news.google.com/rss/search?"+urlencode(dict(q=query+" when:30d",hl="en-US",gl="US",ceid="US:en")))
+              for url in urls:
                   try:
-                      if url not in feeds: feeds[url] = api(url,xml=True)
+                      if time.monotonic()>=stop_at: return
+                      if url not in feeds:
+                          feeds[url] = None
+                          feeds[url] = api(url,xml=True)
+                      if not feeds[url]: continue
                       read_feed(feeds[url],topic,sources,"news.google.com" in url)
                   except Exception as e:
                       print(urlsplit(url).hostname,type(e).__name__,getattr(e,"code",""))
-              if sum(k.startswith("N") for k in sources)<2:
+              if query and not ready(sources) and any(x.get("kind")=="summary" for x in sources.values()):
                   try:
                       params = dict(query=query,mode="ArtList",format="json",timespan="30d",maxrecords=10)
                       for a in api("https://api.gdeltproject.org/api/v2/doc/doc?"+urlencode(params)).get("articles",[]):
@@ -313,7 +334,7 @@ jobs:
               if len(estimates)<3: flags.append("Липсва преглед")
               return dict(news=len(news),domains=len(domains),warnings=flags,
                   references=[dict(cited=x.get("cited",[]),unknown=x.get("unknown",[])) for x in estimates],
-                  index={k:{field:v[field] for field in ("url","kind","publisher","date") if field in v}
+                  index={k:{field:v[field] for field in ("url","kind","publisher","date","title") if field in v}
                          for k,v in sources.items() if isinstance(v,dict)})
 
           from collections import defaultdict, Counter
@@ -379,8 +400,8 @@ jobs:
           def shadow_summary(rows):
               states = Counter(quality(r.get("evidence")) for r in rows.values())
               lines = ["","## V7 · Проверка на източниците","",
-                  "За всяка нова прогноза A и B трябва да цитират налични източници. Изисква се цитирано новинарско резюме или заглавия от поне два домейна плюс фонов материал. Неизвестен цитат блокира записа. Проверката не удостоверява истинността на твърденията.","",
-                  "Справка за записаните прогнози по сегашните правила. Предишните оценки са запазени.",""]
+                  "За новите записи изискваме различни модели A и B, общо поне двама цитирани новинарски издатели и цитирано резюме от всеки анализатор и от прегледа. При разлика ≥20 пр. п. прегледът трябва да е от трети модел с два издателя. Цитатът сам по себе си не доказва твърдението.","",
+                  "Видове източници по старите и новите записи. Старите прогнози не са преоценявани според новите изисквания.",""]
               for reason,total in sorted(states.items()):
                   lines.append(f"- {reason} · {total}")
               trials = [r for r in rows.values() if r.get("shadow",{}).get("status")=="shadow"]
@@ -439,7 +460,14 @@ jobs:
                   f"**{len(rows)} прогнози** · {n} с официален резултат · {len(pending)} без официален резултат · {void} анулирани",
                   "",f"Ръчно въведени резултати в изчакване · {manual_count}. В оценките участват само потвърдените от API отговори „да“ и „не“.",""]
               if excluded:
-                  lines.extend(["Извън статистиката поради срок (вкл. предпазен праг по UTC за края на година) · ID "+", ".join(excluded),""])
+                  lines.extend(["Извън статистиката поради срок или неясен период на събитието (предпазен праг по UTC) · ID "+", ".join(excluded),""])
+              screened = [r for r in rows.values() if r.get("screen_version")==2]
+              if screened:
+                  lines.extend([f"Нови проверки · {len(screened)} прогнози · средна разлика A/B {statistics.mean(r['spread_pp'] for r in screened):.1f} пр. п.",""])
+                  completed = [r for r in screened if r.get("via")=="API" and r.get("y") in ("yes","no")]
+                  if completed:
+                      loss = statistics.mean(score(r["p"],r["y"]) for r in completed)
+                      lines.extend([f"Само след новите проверки · {len(completed)} оценени · Brier {loss:.4f}",""])
               if waiting:
                   lines.extend(["Metaculus отчита приключване без достъпен отговор. Ще проверим отново · ID "+", ".join(waiting),""])
               if n:
@@ -513,19 +541,26 @@ jobs:
                           sources["W"+str(int(page["pageid"]))] = dict(kind="background",url="https://en.wikipedia.org/?curid="+str(page["pageid"]),text=page["extract"][:1300])
               except Exception as e:
                   print("Wikipedia",type(e).__name__)
-          def forecast(q):
+          def forecast(q, strict=False):
               ctx = {k:q.get(k) for k in ("title","description","resolution_criteria",
                   "fine_print","scheduled_close_time","scheduled_resolve_time")}
               ctx["utc"] = now().isoformat()
+              # Cache fixed feeds before spending any daily model calls on a question.
+              sources = {}
+              if strict:
+                  recent(q["title"],None,sources)
+                  if not any(x["kind"]=="summary" for x in sources.values()):
+                      raise Abstain("няма съдържателно скорошно резюме")
               try:
                   query = ask('Return {"query":"2-4 specific English keywords for current news"}',ctx,"query")
               except InvalidReply:
                   query = q["title"][:100]
-              sources = {}
               recent(q["title"],query,sources)
+              if strict and not ready(sources):
+                  raise Abstain("недостатъчни новини с резюме и втори издател")
               research(query,sources)
               ctx["sources"] = sources
-              task = ('Forecast YES by the exact criteria. Headlines are not proof. '
+              task = ('Forecast YES by the exact criteria. Use the UTC timestamp. Consider base rate, remaining time and counterevidence. Headlines are not proof. Cite a real news summary and another news publisher. If the event window has passed or sources are inadequate return {"abstain":true}. '
                       'In why cite only relevant supplied IDs. Where supported cite two distinct news publishers plus background, e.g. [N1] [N2] [W123]. Never invent IDs. Separate background and recent evidence. Explain uncertainty in Bulgarian. '
                       'Return keys p (numeric YES percent from 1 to 99), why (brief rationale), query (short English search for a disputed fact).')
               a = audit(ask(task+" Focus on base rates.",ctx,"A"),sources)
@@ -539,16 +574,19 @@ jobs:
               except Exception:
                   print("Free router fallback")
               b = audit(ask(task+" Focus on counterexamples and current conditions.",ctx,"B",other),sources)
+              if strict and a["model"].removesuffix(":free")==b["model"].removesuffix(":free"):
+                  b = audit(ask(task+" Independently challenge the base case.",ctx,"B",other),sources)
               for term in dict.fromkeys([a["query"],b["query"]]):
                   if term and term!=query: research(term,sources)
-              if not sources: return [a,b],sources
+              if time.monotonic()>=stop_at: raise Abstain("изтекло време за преглед")
               ctx["estimates"] = [a,b]
               try:
                   c = audit(ask(task+" Review both estimates against sources. Identify contradictions, unknown IDs and unsupported claims. State remaining uncertainty.",ctx,"review"),sources)
               except InvalidReply:
+                  if strict: raise
                   return [a,b],sources
               except HTTPError as e:
-                  if e.code!=429: raise
+                  if strict or e.code!=429: raise
                   return [a,b],sources
               return [a,b,c],sources
 
@@ -611,7 +649,9 @@ jobs:
               if row.get("via")=="API" and row.get("y"): continue
               try:
                   if not due_for_check(row): continue
-                  q = mc_read(mc+str(int(row["post"]))+"/")["question"]
+                  result_post = mc_read(mc+str(int(row["post"]))+"/")
+                  if result_post.get("id")!=int(row["post"]): raise ValueError("Wrong post")
+                  q = result_post["question"]
                   if str(q["id"])!=key: raise ValueError()
                   print("Question",key,"status",q["status"],flush=True)
                   record_result(row,q)
@@ -640,22 +680,29 @@ jobs:
               failures = 0
               candidates = []
               seen = set(rows)
+              seen_titles = {" ".join(r.get("title","").casefold().split()) for r in rows.values()}
               def collect(feed,pool):
                   for post in feed["results"]:
                       q = post.get("question") or {}
                       if q.get("type")!="binary" or q.get("status")!="open": continue
+                      if q.get("resolution") is not None or type(post.get("id")) is not int: continue
                       if type(q.get("id")) is not int or str(q["id"]) in seen: continue
                       for k in ("title","description","resolution_criteria","fine_print"):
                           q[k] = q.get(k) or post.get(k)
-                      if not q["title"] or not q["resolution_criteria"]: continue
+                      if not all(isinstance(q[k],str) and q[k].strip() for k in ("title","resolution_criteria")): continue
+                      title_key = " ".join(q["title"].casefold().split())
+                      if title_key in seen_titles: continue
                       close = q.get("scheduled_close_time")
                       try:
-                          if not close or cutoff(q)<=now(): continue
+                          if not close or cutoff(q)<=now()+timedelta(minutes=35):
+                              print("Deadline screen skipped",q["id"])
+                              continue
                           due = date(q.get("scheduled_resolve_time") or close)
                           if due<=now(): continue
                       except (ValueError,TypeError,AttributeError):
                           continue
                       seen.add(str(q["id"]))
+                      seen_titles.add(title_key)
                       candidates.append((due,post,q,pool))
               filters = "?statuses=open&forecast_type=binary&include_description=true&limit=100&order_by=scheduled_resolve_time"
               feed_errors = 0
@@ -681,18 +728,20 @@ jobs:
               report(f"## V17 · До 14 дни · {len(selected)} различни събития")
               for due,post,q,pool,ref in selected[:count]:
                   report(f"- [ID {q['id']}](https://www.metaculus.com/questions/{int(post['id'])}/) · {due.date()} · "+describe(ref))
-              for due,post,q,pool,ref in selected[:count+2]:
-                  if new>=count or calls>=call_limit or time.monotonic()>=stop_at: break
+              for due,post,q,pool,ref in selected[:count+24]:
+                  if new>=count or calls+4>call_limit or time.monotonic()>=stop_at: break
                   key = str(q["id"])
                   try:
                       if key in rows or cutoff(q)<=now()+BUFFER: continue
                       print("Forecasting",key,flush=True)
-                      estimates,sources = forecast(q)
+                      estimates,sources = forecast(q,strict=True)
                       if now()>=cutoff(q): raise ValueError("Closed")
                       values = [x["p"] for x in estimates]
                       p = statistics.median(values)
                       evidence = evidence_report(estimates,sources)
                       print("Sources",len(sources),"news",evidence["news"],"domains",evidence["domains"],flush=True)
+                      reason = screen(estimates,evidence)
+                      if reason: raise Abstain(reason)
                       decision = quality(evidence)
                       if decision not in ACCEPT:
                           rejected += 1
@@ -704,11 +753,20 @@ jobs:
                       frozen = now()
                       if frozen >= cutoff(q): raise ValueError("Closed")
                       quote = snapshot(q,int(post["id"]),frozen,api,now)
-                      rows[key] = dict(market_v19=quote,historical_v17=ref,shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=frozen.isoformat(),
+                      fresh = mc_read(mc+str(int(post["id"]))+"/")
+                      if not recheck(q,post["id"],fresh,now()):
+                          raise Abstain("променени условия, идентификатор или изтекъл срок")
+                      rows[key] = dict(screen_version=2,cutoff_utc=cutoff(q).isoformat(),
+                          spread_pp=abs(values[0]-values[1]),market_v19=quote,historical_v17=ref,shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=frozen.isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
                           models=[x["model"] for x in estimates],
                           title=q["title"],pool=pool,version="7",sources=list(sources),
                           review=len(values)==3,run=env.get("GITHUB_RUN_ID"))
+                  except Abstain as e:
+                      rejected += 1
+                      report(f"Пропуснат ID {key} · {e}")
+                      print("Abstained",key,str(e),flush=True)
+                      continue
                   except Exception as e:
                       failures += 1
                       reason = str(e) if isinstance(e,InvalidReply) else type(e).__name__+" "+str(getattr(e,"code",""))
@@ -732,7 +790,7 @@ jobs:
                   report("Различни модели A/B · "+("да" if estimates[0]["model"]!=estimates[1]["model"] else "не")+" · Източници "+str(len(sources)))
                   for sid,meta in evidence["index"].items():
                       report("    "+html.escape(" ".join((sid+" "+meta["kind"]+" "+meta["url"]).split())))
-              report(f"Пропуснати заради източници · {rejected} · Технически грешки · {failures}")
+              report(f"Пропуснати при проверка на качеството · {rejected} · Технически грешки · {failures}")
               report(f"Заявени {count} · Подходящи {len(selected)} · Записани {new}")
               if new<count:
                   print(f"::warning::Saved {new} of {count} requested forecasts")
