@@ -123,6 +123,33 @@ jobs:
           def date(s):
               return datetime.fromisoformat(s.replace("Z","+00:00"))
 
+          def cutoff(q):
+              # Conservative UTC guard for explicit calendar-year endings.
+              limits = [date(q["scheduled_close_time"])]
+              if q.get("actual_close_time"):
+                  limits.append(date(q["actual_close_time"]))
+              title = (q.get("title") or "").strip()
+              m = re.search(r"\b(before|during|in|by the end of|at the end of)\s+(January 1,?\s+)?(20\d{2})\s*[?.]?$",title,re.I)
+              if m and (not m[2] or m[1].lower()=="before"):
+                  year = int(m[3]) + int(m[1].lower()!="before")
+                  limits.append(datetime(year,1,1,tzinfo=timezone.utc))
+              return min(limits)
+
+          def record_result(row,q):
+              if q.get("type")!="binary":
+                  raise ValueError("Unexpected question type")
+              if q.get("actual_close_time") and date(row["at"])>=date(q["actual_close_time"]):
+                  row["score_exclusion"]="closed"
+              y = str(q.get("resolution")).strip().lower()
+              if q["status"]=="resolved" and y in ("yes","no"):
+                  row.update(y=y,via="API")
+              elif y in ("annulled","ambiguous") or q["status"] in ("annulled","ambiguous"):
+                  row.update(y="void",via="API")
+              elif q["status"]=="resolved":
+                  row["resolution_pending"]=True
+                  return
+              row.pop("resolution_pending",None)
+
           def score(p,y):
               return (p/100-int(y=="yes"))**2
 
@@ -328,7 +355,7 @@ jobs:
               pair = models[:2]
               if len(pair)!=2 or len(set(pair))<2 or "?" in pair:
                   return dict(status="no_pair")
-              history = [r for r in rows.values() if r.get("via")=="API" and
+              history = [r for r in rows.values() if not r.get("score_exclusion") and r.get("via")=="API" and
                          r.get("y") in ("yes","no") and r.get("models",[])[:2]==pair and
                          len(r.get("abc",[]))>=2]
               if len(history)<30:
@@ -374,6 +401,7 @@ jobs:
               pending = []
               void = manual_count = 0
               for key,r in rows.items():
+                  if r.get("score_exclusion"): continue
                   topic = category(r.get("title",""))
                   counts[topic] += 1
                   y = r.get("y")
@@ -402,11 +430,18 @@ jobs:
               return brier,predicted,actual,brier-avg(score(f,y) for _,y,f in points)
 
           def dashboard(rows):
+              excluded = [str(k) for k,r in rows.items() if r.get("score_exclusion")]
+              rows = {k:r for k,r in rows.items() if not r.get("score_exclusion")}
+              waiting = [str(k) for k,r in rows.items() if r.get("resolution_pending")]
               groups,counts,bins,pending,void,manual_count = performance(rows)
               n = len(groups["Общо"])
               lines = ["# FIS-01 V7 · Резултати и калибрация","",
                   f"**{len(rows)} прогнози** · {n} с официален резултат · {len(pending)} без официален резултат · {void} анулирани",
                   "",f"Ръчно въведени резултати в изчакване · {manual_count}. В оценките участват само потвърдените от API отговори „да“ и „не“.",""]
+              if excluded:
+                  lines.extend(["Извън статистиката поради срок (вкл. предпазен праг по UTC за края на година) · ID "+", ".join(excluded),""])
+              if waiting:
+                  lines.extend(["Metaculus отчита приключване без достъпен отговор. Ще проверим отново · ID "+", ".join(waiting),""])
               if n:
                   b,p,y,_ = stats(groups["Общо"])
                   lines.extend([f"**Brier {b:.4f}** · постоянна прогноза 50% дава 0.2500 · средно отклонение {p-y:+.1f} пр. п.","",
@@ -579,12 +614,11 @@ jobs:
                   q = mc_read(mc+str(int(row["post"]))+"/")["question"]
                   if str(q["id"])!=key: raise ValueError()
                   print("Question",key,"status",q["status"],flush=True)
-                  y = str(q.get("resolution")).lower()
-                  if q["status"]=="resolved" and y in ("yes","no"):
-                      row.update(y=y,via="API")
-                  elif y in ("annulled","ambiguous") or q["status"] in ("annulled","ambiguous"):
-                      row.update(y="void",via="API")
-                  elif manual.startswith(key+"=") and q["status"] in ("closed","resolved"):
+                  record_result(row,q)
+                  if row.get("resolution_pending"):
+                      print("Resolved without published outcome",key,flush=True)
+                  if row.get("via")=="API": continue
+                  if manual.startswith(key+"=") and q["status"] in ("closed","resolved"):
                       row.update(y=manual.split("=")[1],via="manual")
                   elif manual.startswith(key+"="):
                       report("Резултатът не е записан. Провери статуса на "+key)
@@ -616,7 +650,7 @@ jobs:
                       if not q["title"] or not q["resolution_criteria"]: continue
                       close = q.get("scheduled_close_time")
                       try:
-                          if not close or date(close)<=now(): continue
+                          if not close or cutoff(q)<=now(): continue
                           due = date(q.get("scheduled_resolve_time") or close)
                           if due<=now(): continue
                       except (ValueError,TypeError,AttributeError):
@@ -651,10 +685,10 @@ jobs:
                   if new>=count or calls>=call_limit or time.monotonic()>=stop_at: break
                   key = str(q["id"])
                   try:
-                      if key in rows or date(q["scheduled_close_time"])<=now()+BUFFER: continue
+                      if key in rows or cutoff(q)<=now()+BUFFER: continue
                       print("Forecasting",key,flush=True)
                       estimates,sources = forecast(q)
-                      if now()>=date(q["scheduled_close_time"]): raise ValueError("Closed")
+                      if now()>=cutoff(q): raise ValueError("Closed")
                       values = [x["p"] for x in estimates]
                       p = statistics.median(values)
                       evidence = evidence_report(estimates,sources)
@@ -668,7 +702,7 @@ jobs:
                       trial = shadow(rows,q["title"],[x["model"] for x in estimates],values)
                       from fis_v19 import snapshot
                       frozen = now()
-                      if frozen >= date(q["scheduled_close_time"]): raise ValueError("Closed")
+                      if frozen >= cutoff(q): raise ValueError("Closed")
                       quote = snapshot(q,int(post["id"]),frozen,api,now)
                       rows[key] = dict(market_v19=quote,historical_v17=ref,shadow=trial,quality=decision,daily_date=day if daily else None,evidence=evidence,post=int(post["id"]),p=p,abc=values,at=frozen.isoformat(),
                           close=q["scheduled_close_time"],due=due.isoformat(),
