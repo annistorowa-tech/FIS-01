@@ -24,7 +24,8 @@
       "W57143357"
     ],
     "review": true,
-    "run": "51916056643"
+    "run": "51916056643",
+    "resolution_pending": true
   },
   "46720": {
     "post": 46464,
@@ -54,7 +55,8 @@
       "W77627696"
     ],
     "review": true,
-    "run": "51916056643"
+    "run": "51916056643",
+    "resolution_pending": true
   },
   "47482": {
     "post": 47236,
@@ -1145,6 +1147,7 @@
       "W74884815"
     ],
     "review": true,
-    "run": "53105737698"
+    "run": "53105737698",
+    "score_exclusion": "calendar_year_utc"
   }
 }
