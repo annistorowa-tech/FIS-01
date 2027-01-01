@@ -972,5 +972,179 @@
     ],
     "review": true,
     "run": "52921821055"
+  },
+  "21548": {
+    "market_v19": null,
+    "historical_v17": null,
+    "shadow": {
+      "status": "waiting",
+      "n": 0
+    },
+    "quality": "резюме",
+    "daily_date": "2027-01-01",
+    "evidence": {
+      "news": 8,
+      "domains": 7,
+      "warnings": [],
+      "references": [
+        {
+          "cited": [
+            "N4",
+            "N6",
+            "W18169806"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N3",
+            "N4",
+            "N5",
+            "N6",
+            "N8",
+            "W18169806",
+            "W79400268"
+          ],
+          "unknown": []
+        },
+        {
+          "cited": [
+            "N1",
+            "N3",
+            "N5",
+            "N6",
+            "W18169806",
+            "W79400268"
+          ],
+          "unknown": []
+        }
+      ],
+      "index": {
+        "N1": {
+          "url": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-31T20:15:31+00:00"
+        },
+        "N2": {
+          "url": "https://www.bbc.co.uk/news/articles/c39ww88kpjpro?at_medium=RSS&at_campaign=rss",
+          "kind": "summary",
+          "publisher": "bbc.co.uk",
+          "date": "2026-12-31T10:11:44+00:00"
+        },
+        "N3": {
+          "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPbUk3dHFEdHJNU3VGMFlOWldwLXhfZ2RFUWxlYzZRTmtDQUdjSXpBa1JEclA4eUZBcGdNSk04Y0wwcDBPc3cyXzAtazZrNnBsdGxjZXpZWUdJa0ZHYzVxdXNjczVmT3ZKX20talB6T2pxdVFpcGlDNVRpWl8wSUIwQ2NvT0txSDl3MnlFY0U5MkpPdEJ0bzBZTlBlSzUxMzIwVWYyRHFkWnQwc2hTdG1FUVg5UXRUME5xRzV3VXpPYw?oc=5",
+          "kind": "headline",
+          "publisher": "atlanticcouncil.org",
+          "date": "2026-12-22T08:00:00+00:00"
+        },
+        "N4": {
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBPMWo4cFU4WWV1TERnUFZJT3k3Rl9sTk50NWFhZVFULTBFeHZ4Nmpaa1k4ejV6RGRCamlJemlQSXNGRXhjRjk3eUhVSDR3OHNGTTVtZFZsSTMzQm45ZldjWmRLUHVJTXdCVTRWdFhETXkyVWtzYlHSAXhBVV95cUxQT2NLX01NeDNiTVFqam5ZdUVYa2xUeWhFYnlOYnhuSnpXQTdFb3BRTVBqV3kxQUROaGROekdzSXBnOEd2a1RJeHctZU9YNkVYM3NqMFowUDQzMkdiTkhFRjNtX0Q5YmVFYUdPUmVSdzNvSWp3bDd3Z3Q?oc=5",
+          "kind": "headline",
+          "publisher": "rferl.org",
+          "date": "2026-12-02T08:00:00+00:00"
+        },
+        "N5": {
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9YLVRyNjd1Q3A0bmRCbEtEdVp4WGtvc2JtM25tdENTNHBtcUZJaGVPdG0xOXVBM2tXYWlMUGkycjl2cHZwc1BFVjNwbWdxQlAwdHFybVVua3NEUWcxZlprWWRvV0dfWXZra2ZIczV3Yw?oc=5",
+          "kind": "headline",
+          "publisher": "csis.org",
+          "date": "2026-12-17T08:00:00+00:00"
+        },
+        "N6": {
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOZW0wcndQeEU5eENOUEVnSlZMdHUtcV9xSDlZRkJIdWxFTm9pYnQyUDlYQ1FaeTJYN0tORE14b0xmXzZqV1N1cXFSRDFDZlF4TjNabFQ3UGNWVWRtVktNaVlEb1Iyb2lZbndMZldTdDZuRGNiOVVHWm5yTElHUEpLTW95TkprdTdiWHdiSVEyOHQwT0VlNDRJ?oc=5",
+          "kind": "headline",
+          "publisher": "cnn.com",
+          "date": "2026-12-14T08:00:00+00:00"
+        },
+        "N7": {
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQRnpzYXFLR2pfY0pGaW1HRV9BWS1mUHMzRHk5Yzd2NmJEQVAycDlnYWc5LUVZN3AyMTVWbDgxY3d2eFUxYVZfMFU2YWVsU1B3OUctRldxNUpRaHhiOEs4QkVpeTNLdC1COWdxS3ZBaUtkUXB6RHNiajRQVUtlUkJCT2g1YUpOWWFpRm5kcXpybmswaFdSVGV5ZFg1TQ?oc=5",
+          "kind": "headline",
+          "publisher": "time.com",
+          "date": "2026-12-19T08:00:00+00:00"
+        },
+        "N8": {
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPM2V4RVhxYVpBU0I0SDlON0tGbTlRLTViODFKaE44bjk2dE1vQ2tiZ1dqbmZjZFRzR1BFVWxEWmpjVHk3MFdONm1sWVJDODAwZmdoTnNmQ2I2LVpWcXBvRTdTeHhUbjJBOVFXRzJEQVRpQ0cyT3lhVGEyaTZDZkg4TmRxSjhySk9VamV0bjdiQUpUOGxLbGQ4UG5QMS1ZTGt6TGhvdDF3bmJydEVEQjBqM0owSlFScWQyaUd1d9IB0AFBVV95cUxNWGxKY3BKLXl5ZzdnMmZkeHpCZzQwYUtnSV9MM3JnV2xiMzBxQVgzMlVGcmFTQk5KN0szbk84RldxUEhXQW05RWlNaDBhY1hROWRyUXM1dWc3U2xvZFQ5ZHotcHZsMGFiMEtucjlNWVpUSWt2UEV4Y1FNVHpiLVZHY1JueWM5RmV6Vm1obHhzbWQ1dGZ3YjdnQXlrQXliaXZwdjZ0QzEyaXZiM1IyRUNwbzhERG1vN2VqMEVGTEFJNmU3Z2liS0hyMl9wMGQ0dXBl?oc=5",
+          "kind": "headline",
+          "publisher": "english.elpais.com",
+          "date": "2026-12-21T08:00:00+00:00"
+        },
+        "W18169806": {
+          "url": "https://en.wikipedia.org/?curid=18169806",
+          "kind": "background"
+        },
+        "W70254207": {
+          "url": "https://en.wikipedia.org/?curid=70254207",
+          "kind": "background"
+        },
+        "W79400268": {
+          "url": "https://en.wikipedia.org/?curid=79400268",
+          "kind": "background"
+        },
+        "W73990855": {
+          "url": "https://en.wikipedia.org/?curid=73990855",
+          "kind": "background"
+        },
+        "W76538528": {
+          "url": "https://en.wikipedia.org/?curid=76538528",
+          "kind": "background"
+        },
+        "W84126112": {
+          "url": "https://en.wikipedia.org/?curid=84126112",
+          "kind": "background"
+        },
+        "W52433": {
+          "url": "https://en.wikipedia.org/?curid=52433",
+          "kind": "background"
+        },
+        "W453420": {
+          "url": "https://en.wikipedia.org/?curid=453420",
+          "kind": "background"
+        },
+        "W74884815": {
+          "url": "https://en.wikipedia.org/?curid=74884815",
+          "kind": "background"
+        }
+      }
+    },
+    "post": 21548,
+    "p": 5,
+    "abc": [
+      8,
+      5,
+      3
+    ],
+    "at": "2027-01-01T07:19:47.877552+00:00",
+    "close": "2027-01-01T08:00:00Z",
+    "due": "2027-01-01T08:00:00+00:00",
+    "models": [
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "prime-intellect/intellect-4:free",
+      "nvidia/nemotron-3.5-super-vl:free"
+    ],
+    "title": "Will there be a direct conflict between Russia and any NATO member state before 2027?",
+    "pool": "public-practice",
+    "version": "7",
+    "sources": [
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N5",
+      "N6",
+      "N7",
+      "N8",
+      "W18169806",
+      "W70254207",
+      "W79400268",
+      "W73990855",
+      "W76538528",
+      "W84126112",
+      "W52433",
+      "W453420",
+      "W74884815"
+    ],
+    "review": true,
+    "run": "53105737698"
   }
 }
