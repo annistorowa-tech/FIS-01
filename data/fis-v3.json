@@ -420,7 +420,8 @@
       "W79561481"
     ],
     "review": true,
-    "run": "52172248068"
+    "run": "52172248068",
+    "resolution_pending": true
   },
   "45423": {
     "shadow": {
@@ -826,7 +827,8 @@
       "W82562375"
     ],
     "review": true,
-    "run": "52921821055"
+    "run": "52921821055",
+    "resolution_pending": true
   },
   "40777": {
     "market_v19": null,
